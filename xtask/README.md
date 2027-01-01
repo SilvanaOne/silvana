@@ -4,9 +4,6 @@ This directory contains automation tasks for the Silvana project.
 
 ## Available Commands
 
-### `cargo xtask docker-build`
-Build Docker images for every binary.
-
 ### `cargo xtask db-reset`
 Wipe & re-apply TiDB migrations on the local dev container.
 

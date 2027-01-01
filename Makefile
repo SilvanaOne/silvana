@@ -130,7 +130,7 @@ check-ethereum-private-key:
 
 # mysqldef supports DATABASE_URL directly, no parsing needed
 
-.PHONY: help install-tools regen proto2sql entities clean-dev clean-dev-state setup check-tools check-database-url check-state-database-url check-ethereum-url check-ethereum-private-key validate-schema check-schema show-tables show-state-tables show-schema show-state-schema apply-ddl apply-ddl-state proto2entities dev-reset build store-secret retrieve-secret write-config read-config analyze run-state deploy-ethereum deploy-ethereum-dry deploy-ethereum-local ethereum-abi test-ethereum-coordination build-health-x86 canton-ledger-api-generate canton-utility-api-generate canton-scan-api-generate canton-token-allocation-api-generate canton-token-allocation-instruction-api-generate canton-token-transfer-instruction-api-generate canton-token-metadata-api-generate canton-token-apis-generate canton-apis-generate
+.PHONY: help install-tools regen proto2sql entities clean-dev clean-dev-state setup check-tools check-database-url check-state-database-url check-ethereum-url check-ethereum-private-key validate-schema check-schema show-tables show-state-tables show-schema show-state-schema apply-ddl apply-ddl-state proto2entities dev-reset build store-secret retrieve-secret write-config read-config analyze run-state deploy-ethereum deploy-ethereum-dry deploy-ethereum-local ethereum-abi test-ethereum-coordination build-health-x86
 
 # Default target when no arguments are provided
 .DEFAULT_GOAL := help
@@ -144,7 +144,7 @@ help: ## Show this help message
 	@grep -E '^(help|install-tools|check-tools|setup):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "🏗️  BUILD & DEPLOYMENT:"
-	@grep -E '^(build-rpc|build-arm|build-x86|build-mac|build-health-x86|build-all|release-archives|github-release|deploy-ethereum|deploy-ethereum-dry|deploy-ethereum-local|ethereum-abi|test-ethereum-coordination):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^(build-arm|build-x86|build-mac|build-health-x86|build-all|release-archives|github-release|deploy-ethereum|deploy-ethereum-dry|deploy-ethereum-local|ethereum-abi|test-ethereum-coordination):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "🗃️  DATABASE MANAGEMENT:"
 	@grep -E '^(regen|proto2sql|proto2entities|apply-ddl|apply-ddl-state|entities):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -161,9 +161,6 @@ help: ## Show this help message
 	@echo "📚 EXAMPLES:"
 	@grep -E '^(example-archive):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 	@echo ""
-	@echo "🔄 CANTON API GENERATION:"
-	@grep -E '^(canton-.*-generate):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-45s\033[0m %s\n", $$1, $$2}'
-	@echo ""
 	@echo "💡 USAGE EXAMPLES:"
 	@echo ""
 	@echo "  Secret Management:"
@@ -174,7 +171,6 @@ help: ## Show this help message
 	@echo "  Configuration Management:"
 	@echo "    make write-config CHAIN=devnet"
 	@echo "    make read-config CHAIN=testnet ENDPOINT=http://localhost:8080"
-	@echo "    make build-rpc CHAIN=testnet      # Build for testnet"
 	@echo ""
 	@echo "  Build and Release:"
 	@echo "    make build-all                    # Build for all platforms"
@@ -183,11 +179,8 @@ help: ## Show this help message
 	@echo "⚙️  CONFIGURATION:"
 	@echo "  .env              Contains DATABASE_URL (REQUIRED)"
 	@echo "                    Format: DATABASE_URL=mysql://user:pass@tcp(host:port)/database"
-	@echo "  docker/rpc/.env   Contains AWS credentials for build (OPTIONAL for S3 upload)"
-	@echo "                    Format: AWS_ACCESS_KEY_ID=key, AWS_SECRET_ACCESS_KEY=secret"
 	@echo ""
 	@echo "🏗️  BUILD INFORMATION:"
-	@echo "  The 'build' target creates ARM64 binaries for AWS Graviton processors"
 	@echo "  Requires Docker with BuildKit and cross-compilation support"
 	@echo ""
 	@echo ""
@@ -220,38 +213,8 @@ setup: ## Create necessary directories
 	@mkdir -p $(ENTITY_DIR)
 	@echo "✅ Directories created"
 
-# Build RPC with CHAIN parameter (defaults to devnet)
+# Chain for write-config and read-config
 CHAIN ?= devnet
-
-build-rpc: ## Build ARM64 RPC for Graviton and create tar archive, upload to S3 (use CHAIN=testnet/mainnet)
-	@echo "🐳 Building RPC for chain: $(CHAIN)..."
-	@echo "📦 Creating deployment archive for Amazon Linux 2023 ARM64..."
-	@mkdir -p build
-	@# Validate chain parameter
-	@if [ "$(CHAIN)" != "devnet" ] && [ "$(CHAIN)" != "testnet" ] && [ "$(CHAIN)" != "mainnet" ]; then \
-		echo "❌ ERROR: CHAIN must be devnet, testnet, or mainnet. Got: $(CHAIN)"; \
-		exit 1; \
-	fi
-	@# Check for AWS credentials file for the specific chain
-	@if [ ! -f "docker/rpc/.env.$(CHAIN)" ]; then \
-		echo "❌ ERROR: AWS credentials file docker/rpc/.env.$(CHAIN) not found"; \
-		echo "Please create the file with AWS credentials for $(CHAIN) environment"; \
-		exit 1; \
-	fi
-	@echo "🔨 Building Docker image for ARM64 (Graviton), compiling RPC..."
-	@DOCKER_BUILDKIT=1 docker build \
-		--platform linux/arm64 \
-		--build-arg CHAIN=$(CHAIN) \
-		--secret id=aws,src=docker/rpc/.env.$(CHAIN) \
-		-f docker/rpc/Dockerfile \
-		-t rpc-builder:al2023-arm64-$(CHAIN) \
-		--progress=plain \
-		.
-	@echo "🧹 Cleaning up Docker image..."
-	@docker rmi rpc-builder:al2023-arm64-$(CHAIN) 2>/dev/null || true
-	@echo "✅ RPC deployment archive built successfully for ARM64 ($(CHAIN))"
-	@echo "📦 Archive uploaded to: s3://silvana-images-$(CHAIN)/rpc.tar.gz"
-	@echo "🚀 To deploy, run: cd infra/pulumi-rpc && pulumi up -s $(CHAIN)"
 
 build-arm: ## Build coordinator for Ubuntu Linux ARM64 (aarch64) using Docker
 	@echo "🐳 Building Silvana for Ubuntu Linux ARM64..."
@@ -857,83 +820,3 @@ run-state: check-state-database-url ## Run state service locally (reads STATE_DA
 	@echo "🔍 gRPC reflection: enabled"
 	@echo ""
 	cargo run --release --features binary -p state -- --enable-reflection
-
-# ============================================================================
-# Canton API Code Generation (OpenAPI)
-# ============================================================================
-
-canton-ledger-api-generate: ## Generate Canton Ledger API client from OpenAPI spec
-	@echo "Generating Canton Ledger API client..."
-	openapi-generator generate \
-		-i crates/canton-ledger-api/api/ledger-openapi.yaml \
-		-g rust \
-		-o ./crates/canton-ledger-api \
-		--additional-properties=packageName=canton_ledger_api,packageVersion=0.1.0 \
-		--global-property=models,supportingFiles
-	@echo "Generated Canton Ledger API client"
-
-canton-utility-api-generate: ## Generate Canton Utility API client from OpenAPI spec
-	@echo "Generating Canton Utility API client..."
-	openapi-generator generate \
-		-i crates/canton-utility-api/api/utilities-openapi.yaml \
-		-g rust \
-		-o ./crates/canton-utility-api \
-		--additional-properties=packageName=canton_utility_api,packageVersion=0.1.0 \
-		--global-property=models,supportingFiles
-	@echo "Generated Canton Utility API client"
-
-canton-scan-api-generate: ## Generate Canton Scan API client from OpenAPI spec
-	@echo "Generating Canton Scan API client..."
-	openapi-generator generate \
-		-i crates/canton-scan-api/api/scan.yaml \
-		-g rust \
-		-o ./crates/canton-scan-api \
-		--additional-properties=packageName=canton_scan_api,packageVersion=0.1.0 \
-		--global-property=models,supportingFiles
-	@echo "Generated Canton Scan API client"
-
-canton-token-allocation-api-generate: ## Generate Canton Token Allocation API client
-	@echo "Generating Canton Token Allocation API client..."
-	openapi-generator generate \
-		-i crates/canton-token-allocation-api/api/allocation-v1.yaml \
-		-g rust \
-		-o ./crates/canton-token-allocation-api \
-		--additional-properties=packageName=canton_token_allocation_api,packageVersion=0.1.0 \
-		--global-property=models,supportingFiles
-	@echo "Generated Canton Token Allocation API client"
-
-canton-token-allocation-instruction-api-generate: ## Generate Canton Token Allocation Instruction API client
-	@echo "Generating Canton Token Allocation Instruction API client..."
-	openapi-generator generate \
-		-i crates/canton-token-allocation-instruction-api/api/allocation-instruction-v1.yaml \
-		-g rust \
-		-o ./crates/canton-token-allocation-instruction-api \
-		--additional-properties=packageName=canton_token_allocation_instruction_api,packageVersion=0.1.0 \
-		--global-property=models,supportingFiles
-	@echo "Generated Canton Token Allocation Instruction API client"
-
-canton-token-transfer-instruction-api-generate: ## Generate Canton Token Transfer Instruction API client
-	@echo "Generating Canton Token Transfer Instruction API client..."
-	openapi-generator generate \
-		-i crates/canton-token-transfer-instruction-api/api/transfer-instruction-v1.yaml \
-		-g rust \
-		-o ./crates/canton-token-transfer-instruction-api \
-		--additional-properties=packageName=canton_token_transfer_instruction_api,packageVersion=0.1.0 \
-		--global-property=models,supportingFiles
-	@echo "Generated Canton Token Transfer Instruction API client"
-
-canton-token-metadata-api-generate: ## Generate Canton Token Metadata API client
-	@echo "Generating Canton Token Metadata API client..."
-	openapi-generator generate \
-		-i crates/canton-token-metadata-api/api/token-metadata-v1.yaml \
-		-g rust \
-		-o ./crates/canton-token-metadata-api \
-		--additional-properties=packageName=canton_token_metadata_api,packageVersion=0.1.0 \
-		--global-property=models,supportingFiles
-	@echo "Generated Canton Token Metadata API client"
-
-canton-token-apis-generate: canton-token-allocation-api-generate canton-token-allocation-instruction-api-generate canton-token-transfer-instruction-api-generate canton-token-metadata-api-generate ## Generate all Token Standard API clients
-	@echo "All Canton Token Standard API clients generated"
-
-canton-apis-generate: canton-ledger-api-generate canton-utility-api-generate canton-scan-api-generate canton-token-apis-generate ## Generate all Canton API clients
-	@echo "All Canton API clients generated"

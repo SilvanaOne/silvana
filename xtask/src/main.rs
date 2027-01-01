@@ -24,8 +24,6 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Build Docker images for every binary
-    DockerBuild,
     /// Wipe & re-apply TiDB migrations on the local dev container
     DbReset,
     /// Pack examples/add folder and upload to S3 as examples/add.tar.zst
@@ -98,11 +96,6 @@ enum Cmd {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     match Cli::parse().cmd {
-        Cmd::DockerBuild => {
-            println!("Building Docker images...");
-            //cmd!("docker", "build", "-f", "docker/rpc.Dockerfile", ".").run()?;
-            //cmd!("docker", "build", "-f", "docker/coordinator.Dockerfile", ".").run()?;
-        }
         Cmd::DbReset => {
             println!("Resetting database...");
             cmd!(

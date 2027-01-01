@@ -12,3 +12,11 @@ myprogram/
 
 node_modules/
 plans/
+
+# Output of make deploy-ethereum-local
+/build/
+
+# Deleted folders: local files left there must never be added
+/docker/rpc/
+/examples/v1/
+/infra/pulumi-rpc/

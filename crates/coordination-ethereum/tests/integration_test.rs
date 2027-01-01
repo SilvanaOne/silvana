@@ -174,7 +174,10 @@ fn test_config_validation_invalid_rpc() {
 
 #[test]
 fn test_config_can_write() {
-    let mut config = load_test_config();
+    let mut config = EthereumCoordinationConfig {
+        private_key: Some("any key".to_string()),
+        ..Default::default()
+    };
     assert!(config.can_write()); // Has private key
 
     config.private_key = None;

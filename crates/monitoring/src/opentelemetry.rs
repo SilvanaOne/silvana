@@ -462,9 +462,17 @@ pub async fn shutdown() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Mutex, MutexGuard, PoisonError};
+
+    /// Both tests change the same environment variables, so only one may run at a time.
+    fn lock_environment() -> MutexGuard<'static, ()> {
+        static ENVIRONMENT: Mutex<()> = Mutex::new(());
+        ENVIRONMENT.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 
     #[test]
     fn test_config_from_env_missing_vars() {
+        let _environment = lock_environment();
         // Ensure environment variables are not set
         unsafe {
             std::env::remove_var("OPENTELEMETRY_INGESTING_HOST");
@@ -478,6 +486,7 @@ mod tests {
 
     #[test]
     fn test_config_is_configured() {
+        let _environment = lock_environment();
         // Set required environment variables
         unsafe {
             std::env::set_var("OPENTELEMETRY_INGESTING_HOST", "test.example.com");

@@ -7,7 +7,6 @@
 !proto
 !solidity
 !xtask
-!docker/rpc/build/start.sh
 
 # Never in an image build, at any depth. The certificate is public and part of the program.
 **/.env*

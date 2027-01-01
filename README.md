@@ -309,24 +309,6 @@ Can run on t4g.nano ($3 per month)
 - Consumes 200 MB RAM on low load, 300 MB RAM for a million events
 - Typical CPU load is less than 20-30% on thousands of events per second
 
-### Deployment
-
-#### Cross-build rust executable using docker and upload it to S3
-
-```sh
-make build-rpc
-```
-
-#### Run [pulumi](infra/pulumi-rpc/index.ts) script to:
-
-- Create AWS Stack, including EC2 instance
-- Install certificates, NATS, Silvana RPC
-- Configure and run services
-
-```sh
-pulumi up
-```
-
 ### Protobuf workflow
 
 - Create [proto definitions](proto)
