@@ -204,8 +204,8 @@ contract AppInstanceManagerTest is Test {
         // Create multiple instances
         vm.startPrank(user);
         string memory id1 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000001", "instance-1", APP_NAME, DEVELOPER_NAME);
-        string memory id2 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000001", "instance-2", APP_NAME, DEVELOPER_NAME);
-        string memory id3 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000001", "instance-3", APP_NAME, DEVELOPER_NAME);
+        string memory id2 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000002", "instance-2", APP_NAME, DEVELOPER_NAME);
+        string memory id3 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000003", "instance-3", APP_NAME, DEVELOPER_NAME);
         vm.stopPrank();
 
         // Get all instances
@@ -230,7 +230,7 @@ contract AppInstanceManagerTest is Test {
         string memory id1 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000001", "user1-instance", APP_NAME, DEVELOPER_NAME);
 
         vm.prank(user2);
-        string memory id2 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000001", "user2-instance", APP_NAME, DEVELOPER_NAME);
+        string memory id2 = appInstanceManager.createAppInstance("0x0000000000000000000000000000000000000000000000000000000000000002", "user2-instance", APP_NAME, DEVELOPER_NAME);
 
         // Get instances by owner
         string[] memory userInstances = appInstanceManager.getAppInstancesByOwner(user);

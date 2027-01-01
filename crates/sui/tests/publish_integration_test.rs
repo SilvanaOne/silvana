@@ -6,6 +6,7 @@ use sui::publish::{build_move_package, publish_move_package};
 use tracing::info;
 
 #[tokio::test]
+#[ignore = "live: needs the sui program, a key and Sui testnet"]
 async fn test_build_and_publish_constants_package() -> Result<()> {
     // Load environment variables
     let _ = dotenvy::dotenv();
@@ -97,6 +98,7 @@ async fn test_build_and_publish_constants_package() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the sui program, a key and Sui testnet"]
 async fn test_two_step_publish_with_dependency() -> Result<()> {
     // Load environment variables
     let _ = dotenvy::dotenv();
@@ -257,6 +259,7 @@ async fn test_two_step_publish_with_dependency() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the sui program and GitHub"]
 async fn test_build_constants_only() -> Result<()> {
     // Load environment variables
     let _ = dotenvy::dotenv();

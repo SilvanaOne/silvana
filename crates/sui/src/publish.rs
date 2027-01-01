@@ -283,10 +283,10 @@ async fn extract_package_id_from_digest(digest: &str) -> Result<String> {
 ///
 /// ```no_run
 /// # async fn example() -> anyhow::Result<()> {
-/// use sui::publish::{build_move_package_ignore_chain, publish_move_package};
+/// use sui::publish::{build_move_package, publish_move_package};
 ///
 /// // First build the package
-/// let build_result = build_move_package_ignore_chain("move/constants").await?;
+/// let build_result = build_move_package("move/constants").await?;
 ///
 /// // Then publish it
 /// let publish_result = publish_move_package(build_result, None).await?;
@@ -404,6 +404,7 @@ mod tests {
     use std::path::PathBuf;
 
     #[tokio::test]
+    #[ignore = "live: needs the sui program and GitHub"]
     async fn test_build_move_package() -> Result<()> {
         // Load environment variables
         let _ = dotenvy::dotenv();
@@ -458,6 +459,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "live: needs the sui program and GitHub"]
     async fn test_build_move_package_with_chain() -> Result<()> {
         // Load environment variables
         let _ = dotenvy::dotenv();

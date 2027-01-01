@@ -298,7 +298,7 @@ pub async fn init_logging() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
+    use std::{fs, path::Path, process::Command};
 
     #[test]
     fn test_truncate_message() {
@@ -366,178 +366,61 @@ mod tests {
         assert!(message_with_fields.len() <= 999);
     }
 
-    #[tokio::test]
-    async fn test_logging_init_with_valid_directory() {
-        // Use a simple test directory that we can create and clean up
-        let log_dir = "./test_logs_temp";
-
-        // Set environment variables for test - explicitly set file destination
-        unsafe {
-            env::set_var("LOG_DESTINATION", "file");
-            env::set_var("LOG_DIR", log_dir);
-            env::set_var("LOG_FILE_PREFIX", "test-log");
+    /// Logging can only be started once per process, so each of these tests runs again in its own.
+    /// Returns true inside that process.
+    fn in_own_process(name: &str, destination: Option<&str>, log_dir: &Path) -> bool {
+        if env::var("SILVANA_LOGGING_TEST").is_ok_and(|test| test == name) {
+            return true;
         }
+        let mut command = Command::new(env::current_exe().expect("the path of this test program"));
+        command
+            .args(["--exact", &format!("logging::tests::{name}")])
+            .env("SILVANA_LOGGING_TEST", name)
+            .env("LOG_DIR", log_dir)
+            .env("LOG_FILE_PREFIX", "test-log")
+            .env_remove("LOG_DESTINATION");
+        if let Some(destination) = destination {
+            command.env("LOG_DESTINATION", destination);
+        }
+        let output = command.output().expect("the test program starts");
+        let text = String::from_utf8_lossy(&output.stdout);
+        assert!(output.status.success() && text.contains("1 passed"), "{name}, {destination:?}: {text}");
+        false
+    }
 
-        // This should succeed
-        let result = init_logging().await;
-        assert!(
-            result.is_ok(),
-            "Logging initialization should succeed with valid directory"
-        );
-
-        // Verify directory was created
-        assert!(fs::metadata(log_dir).is_ok(), "Log directory should exist");
-
-        // Clean up
-        let _ = fs::remove_dir_all(log_dir);
-        unsafe {
-            env::remove_var("LOG_DESTINATION");
-            env::remove_var("LOG_DIR");
-            env::remove_var("LOG_FILE_PREFIX");
+    #[tokio::test]
+    async fn test_logging_to_files() {
+        let log_dir = env::temp_dir().join(format!("silvana-logging-test-{}", std::process::id()));
+        // Without a destination, and with an unknown one, the logs go to files too.
+        for destination in [Some("file"), None, Some("invalid_value")] {
+            if in_own_process("test_logging_to_files", destination, &log_dir) {
+                init_logging().await.expect("logging to files starts");
+                return;
+            }
+            assert!(log_dir.is_dir(), "Log directory should exist for {destination:?}");
+            fs::remove_dir_all(&log_dir).expect("the log directory can be removed");
         }
     }
 
     #[tokio::test]
     async fn test_logging_init_with_invalid_directory() {
-        // Try to create log directory in a path that should fail on most systems
-        let invalid_path = if cfg!(windows) {
-            "Z:\\nonexistent\\deeply\\nested\\invalid\\path"
-        } else {
-            "/root/nonexistent/deeply/nested/invalid/path"
-        };
-
-        unsafe {
-            env::set_var("LOG_DESTINATION", "file");
-            env::set_var("LOG_DIR", invalid_path);
-            env::set_var("LOG_FILE_PREFIX", "test-log");
-        }
-
-        // This should fail gracefully, not panic
-        let result = init_logging().await;
-        assert!(
-            result.is_err(),
-            "Logging initialization should fail gracefully with invalid directory"
-        );
-
-        // Verify error message contains useful information
-        let error_msg = result.unwrap_err().to_string();
-        assert!(
-            error_msg.contains("Failed to create log directory"),
-            "Error should mention directory creation failure"
-        );
-        assert!(
-            error_msg.contains(invalid_path),
-            "Error should include the problematic path"
-        );
-
-        // Clean up
-        unsafe {
-            env::remove_var("LOG_DESTINATION");
-            env::remove_var("LOG_DIR");
-            env::remove_var("LOG_FILE_PREFIX");
-        }
-    }
-
-    #[tokio::test]
-    async fn test_console_logging_initialization() {
-        // Set environment variable for console logging
-        unsafe {
-            env::set_var("LOG_DESTINATION", "console");
-        }
-
-        // This should succeed without needing log directory
-        let result = init_logging().await;
-        assert!(
-            result.is_ok(),
-            "Console logging initialization should succeed"
-        );
-
-        // Clean up
-        unsafe {
-            env::remove_var("LOG_DESTINATION");
+        // A folder inside a file can't be created, whoever runs the test.
+        let log_dir = env::current_exe().expect("the path of this test program").join("logs");
+        if in_own_process("test_logging_init_with_invalid_directory", Some("file"), &log_dir) {
+            let error = init_logging().await.expect_err("logging must not start").to_string();
+            assert!(error.contains("Failed to create log directory"), "{error}");
+            assert!(error.contains(&log_dir.display().to_string()), "{error}");
         }
     }
 
     #[tokio::test]
     async fn test_console_logging_case_insensitive() {
-        // Test various case combinations for "console"
-        let test_cases = vec!["CONSOLE", "Console", "CoNsOlE", "console"];
-
-        for case in test_cases {
-            unsafe {
-                env::set_var("LOG_DESTINATION", case);
+        let log_dir = env::current_exe().expect("the path of this test program").join("logs");
+        for destination in ["console", "CONSOLE", "Console", "CoNsOlE"] {
+            if in_own_process("test_console_logging_case_insensitive", Some(destination), &log_dir) {
+                init_logging().await.expect("logging to the console needs no directory");
+                return;
             }
-
-            let result = init_logging().await;
-            assert!(
-                result.is_ok(),
-                "Console logging should work with case: {}",
-                case
-            );
-
-            unsafe {
-                env::remove_var("LOG_DESTINATION");
-            }
-        }
-    }
-
-    #[tokio::test]
-    async fn test_default_file_logging() {
-        // Test that file logging is the default when LOG_DESTINATION is not set
-        let log_dir = "./test_logs_default";
-
-        unsafe {
-            env::remove_var("LOG_DESTINATION"); // Ensure it's not set
-            env::set_var("LOG_DIR", log_dir);
-            env::set_var("LOG_FILE_PREFIX", "default-test");
-        }
-
-        let result = init_logging().await;
-        assert!(result.is_ok(), "Default file logging should succeed");
-
-        // Verify directory was created (proving file logging was used)
-        assert!(
-            fs::metadata(log_dir).is_ok(),
-            "Log directory should exist for default file logging"
-        );
-
-        // Clean up
-        let _ = fs::remove_dir_all(log_dir);
-        unsafe {
-            env::remove_var("LOG_DIR");
-            env::remove_var("LOG_FILE_PREFIX");
-        }
-    }
-
-    #[tokio::test]
-    async fn test_invalid_log_destination_defaults_to_file() {
-        // Test that invalid LOG_DESTINATION values default to file logging
-        let log_dir = "./test_logs_invalid_dest";
-
-        unsafe {
-            env::set_var("LOG_DESTINATION", "invalid_value");
-            env::set_var("LOG_DIR", log_dir);
-            env::set_var("LOG_FILE_PREFIX", "invalid-test");
-        }
-
-        let result = init_logging().await;
-        assert!(
-            result.is_ok(),
-            "Invalid destination should default to file logging"
-        );
-
-        // Verify directory was created (proving file logging was used as fallback)
-        assert!(
-            fs::metadata(log_dir).is_ok(),
-            "Log directory should exist when defaulting to file"
-        );
-
-        // Clean up
-        let _ = fs::remove_dir_all(log_dir);
-        unsafe {
-            env::remove_var("LOG_DESTINATION");
-            env::remove_var("LOG_DIR");
-            env::remove_var("LOG_FILE_PREFIX");
         }
     }
 

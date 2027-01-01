@@ -71,6 +71,7 @@ impl SentEventsCollector {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server and NATS"]
 async fn test_send_coordinator_and_agent_events() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -342,11 +343,12 @@ fn classify_event(event: &Event) -> &'static str {
         Some(event::Event::CoordinatorActive(_)) => "coordinator_active",
         Some(event::Event::CoordinatorShutdown(_)) => "coordinator_shutdown",
         Some(event::Event::AgentSessionStarted(_)) => "agent_session_started",
+        Some(event::Event::AgentSessionFinished(_)) => "agent_session_finished",
+        Some(event::Event::ProofEvent(_)) => "proof_event",
         Some(event::Event::JobCreated(_)) => "job_created",
         Some(event::Event::JobStarted(_)) => "job_started",
         Some(event::Event::JobFinished(_)) => "job_finished",
         Some(event::Event::CoordinationTx(_)) => "coordination_tx",
-        Some(event::Event::ProofSubmitted(_)) => "proof_submitted",
         Some(event::Event::SettlementTransaction(_)) => "settlement_transaction",
         Some(event::Event::SettlementTransactionIncluded(_)) => "settlement_transaction_included",
         Some(event::Event::CoordinatorMessage(_)) => "coordinator_message",
@@ -605,6 +607,12 @@ fn create_event_signature(event: &Event) -> String {
         Some(event::Event::AgentSessionStarted(e)) => {
             format!("agent_session_started_{}", e.session_id)
         }
+        Some(event::Event::AgentSessionFinished(e)) => {
+            format!("agent_session_finished_{}", e.session_id)
+        }
+        Some(event::Event::ProofEvent(e)) => {
+            format!("proof_event_{}_{}", e.job_id, e.block_number)
+        }
         Some(event::Event::JobCreated(e)) => {
             format!("job_created_{}", e.job_id)
         }
@@ -616,9 +624,6 @@ fn create_event_signature(event: &Event) -> String {
         }
         Some(event::Event::CoordinationTx(e)) => {
             format!("coord_tx_{}", e.tx_hash)
-        }
-        Some(event::Event::ProofSubmitted(e)) => {
-            format!("proof_submitted_{}_{}", e.job_id, e.block_number)
         }
         Some(event::Event::SettlementTransaction(e)) => {
             format!("settlement_tx_{}", e.tx_hash)
@@ -1040,6 +1045,7 @@ fn create_job_finished_event() -> Event {
             coordinator_id: COORDINATOR_ID.to_string(),
             job_id: "job-123".to_string(),
             duration: 5000, // 5 seconds
+            cost: 0,
             result: 0, // JOB_RESULT_COMPLETED
             event_timestamp: get_current_timestamp(),
         })),
@@ -1076,6 +1082,7 @@ fn create_settlement_transaction_event() -> Event {
             session_id: "test-session-123".to_string(),
             job_id: "job-123".to_string(),
             app_instance_id: "app-instance-123".to_string(),
+            chain: "mina:devnet".to_string(),
             block_number: 12345678,
             tx_hash: "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
                 .to_string(),

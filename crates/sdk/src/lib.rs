@@ -17,9 +17,6 @@
 //!
 //! #[tokio::main]
 //! async fn main() -> Result<(), Box<dyn std::error::Error>> {
-//!     // Initialize logging
-//!     tracing_subscriber::fmt::init();
-//!
 //!     loop {
 //!         // Get a job from the coordinator
 //!         if let Some(job) = get_job().await? {

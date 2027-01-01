@@ -1927,6 +1927,7 @@ mod tests {
             gas_limit_multiplier: 1.2,
             max_gas_price_gwei: Some(100.0),
             confirmation_blocks: 1,
+            ..Default::default()
         }
     }
 

@@ -3,6 +3,7 @@ use std::env;
 use storage::walrus::*;
 
 #[tokio::test]
+#[ignore = "live: needs Walrus testnet"]
 async fn test_save_to_walrus() {
     dotenv().ok();
     let client = WalrusClient::new();
@@ -32,6 +33,7 @@ async fn test_save_to_walrus() {
 }
 
 #[tokio::test]
+#[ignore = "live: needs Walrus testnet"]
 async fn test_save_and_read_string() {
     dotenv().ok();
     let client = WalrusClient::new();
@@ -177,6 +179,7 @@ fn test_epoch_clamping() {
 }
 
 #[tokio::test]
+#[ignore = "live: needs Walrus testnet"]
 async fn test_save_quilt_to_walrus() {
     dotenv().ok();
     let client = WalrusClient::new();
@@ -220,6 +223,7 @@ async fn test_save_quilt_to_walrus() {
 }
 
 #[tokio::test]
+#[ignore = "live: needs Walrus testnet"]
 async fn test_read_quilt_piece() {
     dotenv().ok();
     let client = WalrusClient::new();

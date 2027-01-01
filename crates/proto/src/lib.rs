@@ -75,12 +75,12 @@ mod tests {
         println!("CoordinatorStartedEvent full name: {}", full_name);
         assert_eq!(full_name, "silvana.rpc.v1.CoordinatorStartedEvent");
 
-        // Test AgentStartedJobEvent
-        let agent_event = AgentStartedJobEvent::default();
+        // Test JobStartedEvent
+        let agent_event = JobStartedEvent::default();
         let descriptor = agent_event.descriptor();
         let full_name = descriptor.full_name().to_string();
-        println!("AgentStartedJobEvent full name: {}", full_name);
-        assert_eq!(full_name, "silvana.rpc.v1.AgentStartedJobEvent");
+        println!("JobStartedEvent full name: {}", full_name);
+        assert_eq!(full_name, "silvana.rpc.v1.JobStartedEvent");
 
         // Test Event (the main event wrapper)
         let event = Event::default();
@@ -156,9 +156,9 @@ mod tests {
         println!("{}", full_name); // "silvana.rpc.v1.CoordinatorStartedEvent"
 
         // Test with another message type
-        let agent_event = AgentStartedJobEvent::default();
+        let agent_event = JobStartedEvent::default();
         let descriptor = agent_event.descriptor();
-        println!("{}", descriptor.full_name()); // "silvana.rpc.v1.AgentStartedJobEvent"
+        println!("{}", descriptor.full_name()); // "silvana.rpc.v1.JobStartedEvent"
 
         // Show more reflection capabilities
         println!("Message details for {}:", full_name);
@@ -173,9 +173,9 @@ mod tests {
         let full_name = get_protobuf_full_name::<CoordinatorStartedEvent>();
         assert_eq!(full_name, "silvana.rpc.v1.CoordinatorStartedEvent");
 
-        let event = AgentStartedJobEvent::default();
+        let event = JobStartedEvent::default();
         let full_name = get_protobuf_full_name_from_instance(&event);
-        assert_eq!(full_name, "silvana.rpc.v1.AgentStartedJobEvent");
+        assert_eq!(full_name, "silvana.rpc.v1.JobStartedEvent");
 
         println!("Utility function results:");
         println!(
@@ -183,8 +183,8 @@ mod tests {
             get_protobuf_full_name::<CoordinatorStartedEvent>()
         );
         println!(
-            "  AgentStartedJobEvent: {}",
-            get_protobuf_full_name::<AgentStartedJobEvent>()
+            "  JobStartedEvent: {}",
+            get_protobuf_full_name::<JobStartedEvent>()
         );
         println!("  Event: {}", get_protobuf_full_name::<Event>());
     }

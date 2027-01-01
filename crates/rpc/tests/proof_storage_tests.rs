@@ -42,6 +42,7 @@ fn get_current_timestamp_ms() -> u64 {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_submit_and_get_proof() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -231,6 +232,7 @@ async fn test_submit_and_get_proof() {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_proof_storage_concurrent() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -384,6 +386,7 @@ async fn test_proof_storage_concurrent() {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_proof_storage_large_data() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -479,6 +482,7 @@ async fn test_proof_storage_large_data() {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_proof_with_special_characters() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();

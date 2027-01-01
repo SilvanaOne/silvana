@@ -10,6 +10,7 @@ fn get_example_package_path() -> PathBuf {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the sui program and GitHub"]
 async fn test_build_move_package_with_dependencies() -> Result<()> {
     // Load environment variables
     let _ = dotenvy::dotenv();
@@ -82,6 +83,7 @@ async fn test_build_move_package_with_dependencies() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the sui program and GitHub"]
 async fn test_build_move_package_with_chain() -> Result<()> {
     // Load environment variables
     let _ = dotenvy::dotenv();
@@ -147,6 +149,7 @@ async fn test_build_nonexistent_package() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the sui program and GitHub"]
 async fn test_build_output_structure() -> Result<()> {
     // Load environment variables
     let _ = dotenvy::dotenv();
@@ -200,6 +203,7 @@ async fn test_build_output_structure() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the sui program and GitHub"]
 async fn test_module_content_format() -> Result<()> {
     // Load environment variables
     let _ = dotenvy::dotenv();

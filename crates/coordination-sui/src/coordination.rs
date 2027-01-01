@@ -1411,4 +1411,25 @@ mod tests {
         assert_eq!(coord.chain_id(), "sui");
         assert!(coord.supports_multicall());
     }
+
+    #[test]
+    fn job_created_event_layout_is_unchanged() -> Result<(), SilvanaSuiInterfaceError> {
+        let text = |value: &str| [&[value.len() as u8][..], value.as_bytes()].concat();
+        let event = |instance: &str, block_number: &[u8]| {
+            let start = [&7u64.to_le_bytes()[..], &[0], &text("dev"), &text("agent"), &text("prove")].concat();
+            let names = [text("app"), text(instance), text("add")].concat();
+            let end = [&[0, 0, 0, 3, 0, 255, 7, 1][..], &1_700_000_000_000u64.to_le_bytes()].concat();
+            [&start[..], &names, block_number, &end].concat()
+        };
+
+        let job = decode_job_created_event(&event("0xb2", &[&[1][..], &9u64.to_le_bytes()].concat()))?;
+        assert_eq!((job.job_sequence, job.block_number, job.created_at), (7, 9, 1_700_000_000_000));
+        assert_eq!((job.developer.as_str(), job.agent.as_str(), job.agent_method.as_str()), ("dev", "agent", "prove"));
+        assert_eq!((job.app_instance.as_str(), job.app_instance_method.as_str()), ("b2", "add"));
+
+        let job = decode_job_created_event(&event("b3", &[0]))?;
+        assert_eq!((job.app_instance.as_str(), job.block_number), ("b3", 0));
+        assert!(decode_job_created_event(&event("b3", &[])).is_err());
+        Ok(())
+    }
 }

@@ -216,3 +216,46 @@ impl JobStatusBcs {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(value: &str) -> Vec<u8> {
+        [&[value.len() as u8][..], value.as_bytes()].concat()
+    }
+
+    fn parse(event_type: &str, bytes: Vec<u8>) -> Option<String> {
+        let mut event = Event::default();
+        event.event_type = Some(format!("0x2::jobs::{event_type}"));
+        event.contents = Some(bytes.into());
+        parse_jobs_event_with_contents(&event)
+    }
+
+    #[test]
+    fn job_created_event_layout_is_unchanged() {
+        let start = [&7u64.to_le_bytes()[..], &[1], &text("a job"), &text("dev"), &text("agent")].concat();
+        let names = [text("prove"), text("app"), text("0xb2"), text("add")].concat();
+        let numbers = [&[1][..], &9u64.to_le_bytes(), &[1, 2], &1u64.to_le_bytes(), &2u64.to_le_bytes(), &[0, 1, 0]].concat();
+        let end = [&[3, 0, 255, 7, 2][..], &text("broken"), &1_700_000_000_000u64.to_le_bytes()].concat();
+        let bytes = [start, names, numbers, end].concat();
+
+        assert_eq!(parse("JobCreatedEvent", bytes.clone()).as_deref(), Some(concat!(
+            "JobCreatedEvent:\n  job_sequence: 7\n  description: a job\n  developer: dev\n  agent: agent\n",
+            "  agent_method: prove\n  app: app\n  app_instance: 0xb2\n  app_instance_method: add\n",
+            "  block_number: 9\n  sequences: [1, 2]\n  sequences1: None\n  sequences2: []\n",
+            "  data: 0x00ff07\n  status: Failed(\"broken\")\n  created_at: 2023-11-14 22:13:20 UTC",
+        )));
+        assert_eq!(parse("JobCreatedEvent", [bytes, vec![0]].concat()), None);
+    }
+
+    #[test]
+    fn job_failed_event_layout_is_unchanged() {
+        let start = [&7u64.to_le_bytes()[..], &text("0xb2"), &[0xa1; 32], &text("out of memory")].concat();
+        let bytes = [&start[..], &[3], &1_700_000_000_000u64.to_le_bytes()].concat();
+        assert_eq!(parse("JobFailedEvent", bytes).as_deref(), Some(concat!(
+            "JobFailedEvent:\n  job_sequence: 7\n  app_instance: 0xb2\n  error: out of memory\n",
+            "  attempts: 3\n  failed_at: 2023-11-14 22:13:20 UTC",
+        )));
+    }
+}

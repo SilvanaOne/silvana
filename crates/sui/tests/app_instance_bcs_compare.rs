@@ -9,6 +9,7 @@ use sui::fetch::app_instance::fetch_app_instance;
 use sui::fetch::app_instance_bcs::fetch_app_instance_bcs;
 
 #[tokio::test]
+#[ignore = "live: needs Sui devnet"]
 async fn compare_app_instance_bcs_and_json() -> Result<()> {
     dotenv().ok();
 

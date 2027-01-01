@@ -1,0 +1,1934 @@
+[
+  {
+    "type": "constructor",
+    "inputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "ADMIN_ROLE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "COORDINATOR_ROLE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "OPERATOR_ROLE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "PAUSER_ROLE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "UPGRADER_ROLE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "canTakeJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "cancelJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "completeJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "output",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "coordination",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "createJob",
+    "inputs": [
+      {
+        "name": "input",
+        "type": "tuple",
+        "internalType": "struct DataTypes.JobInput",
+        "components": [
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "failJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "error",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "getActiveJobs",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct DataTypes.Job[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "jobSequence",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "sequences",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences1",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences2",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum DataTypes.JobStatus"
+          },
+          {
+            "name": "attempts",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "takenBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "output",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "nextScheduledAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "updatedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getAdmin",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getCompletedJobs",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct DataTypes.Job[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "jobSequence",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "sequences",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences1",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences2",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum DataTypes.JobStatus"
+          },
+          {
+            "name": "attempts",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "takenBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "output",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "nextScheduledAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "updatedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getFailedJobCount",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getFailedJobs",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct DataTypes.Job[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "jobSequence",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "sequences",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences1",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences2",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum DataTypes.JobStatus"
+          },
+          {
+            "name": "attempts",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "takenBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "output",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "nextScheduledAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "updatedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct DataTypes.Job",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "jobSequence",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "sequences",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences1",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences2",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum DataTypes.JobStatus"
+          },
+          {
+            "name": "attempts",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "takenBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "output",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "nextScheduledAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "updatedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getJobCount",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getJobsByStatus",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum DataTypes.JobStatus"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct DataTypes.Job[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "jobSequence",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "sequences",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences1",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences2",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum DataTypes.JobStatus"
+          },
+          {
+            "name": "attempts",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "takenBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "output",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "nextScheduledAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "updatedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getJobsForAgent",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "agent",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct DataTypes.Job[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "jobSequence",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "sequences",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences1",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences2",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum DataTypes.JobStatus"
+          },
+          {
+            "name": "attempts",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "takenBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "output",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "nextScheduledAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "updatedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getMaxAttempts",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getNextJobId",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getNextJobSequence",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getPendingJobCount",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getPendingJobs",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct DataTypes.Job[]",
+        "components": [
+          {
+            "name": "id",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "jobSequence",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "developer",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "agentMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "app",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstance",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "appInstanceMethod",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "sequences",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences1",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "sequences2",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum DataTypes.JobStatus"
+          },
+          {
+            "name": "attempts",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "takenBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "output",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "intervalMs",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "nextScheduledAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "createdAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "updatedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getRoleAdmin",
+    "inputs": [
+      {
+        "name": "role",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "grantRole",
+    "inputs": [
+      {
+        "name": "role",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "hasRole",
+    "inputs": [
+      {
+        "name": "role",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "jobExists",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "multicallJobs",
+    "inputs": [
+      {
+        "name": "completeJobs",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "completeOutputs",
+        "type": "bytes[]",
+        "internalType": "bytes[]"
+      },
+      {
+        "name": "failJobs",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "failErrors",
+        "type": "string[]",
+        "internalType": "string[]"
+      },
+      {
+        "name": "terminateJobs",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "takeJobs",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "pause",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "paused",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "renounceRole",
+    "inputs": [
+      {
+        "name": "role",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "rescheduleJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "restartFailedJobs",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "count",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "revokeRole",
+    "inputs": [
+      {
+        "name": "role",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setMaxAttempts",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "_maxAttempts",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "takeJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "terminateJob",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "transferAdmin",
+    "inputs": [
+      {
+        "name": "newAdmin",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "unpause",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "event",
+    "name": "AdminTransferred",
+    "inputs": [
+      {
+        "name": "previousAdmin",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "newAdmin",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "JobCompleted",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "indexed": true,
+        "internalType": "string"
+      },
+      {
+        "name": "jobSequence",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "coordinator",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "output",
+        "type": "bytes",
+        "indexed": false,
+        "internalType": "bytes"
+      },
+      {
+        "name": "timestamp",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "JobCreated",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "jobSequence",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "developer",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "agent",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "agentMethod",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "timestamp",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "JobFailed",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "indexed": true,
+        "internalType": "string"
+      },
+      {
+        "name": "jobSequence",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "coordinator",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "error",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "attempts",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "timestamp",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "JobTaken",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "indexed": true,
+        "internalType": "string"
+      },
+      {
+        "name": "jobSequence",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "coordinator",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "timestamp",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "JobTerminated",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "indexed": true,
+        "internalType": "string"
+      },
+      {
+        "name": "jobSequence",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "coordinator",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "timestamp",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RoleGranted",
+    "inputs": [
+      {
+        "name": "role",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "account",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "sender",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RoleRevoked",
+    "inputs": [
+      {
+        "name": "role",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "account",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "sender",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "JobNotFound",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "JobNotPending",
+    "inputs": [
+      {
+        "name": "appInstance",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "jobId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  }
+]

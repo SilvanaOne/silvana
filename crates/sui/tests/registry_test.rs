@@ -16,6 +16,10 @@ mod tests {
         format!("{}_{}", prefix, random_suffix)
     }
 
+    fn owner() -> Result<sui_sdk_types::Address> {
+        Ok(env::var("SUI_ADDRESS")?.parse()?)
+    }
+
     /// Initialize test environment
     async fn init_test() -> Result<()> {
         // Load environment variables from .env file if it exists
@@ -63,6 +67,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "live: needs a key and Sui testnet"]
     async fn test_registry_operations() -> Result<()> {
         init_test().await?;
 
@@ -95,8 +100,9 @@ mod tests {
         
         let add_dev_tx = interface.add_developer_to_registry(
             &registry_id,
+            owner()?,
             developer_name.clone(),
-            github_username.clone(),
+            Some(github_username.clone()),
             Some("https://example.com/image.png".to_string()),
             Some("Test developer description".to_string()),
             Some("https://example.com".to_string()),
@@ -109,7 +115,7 @@ mod tests {
         let update_dev_tx = interface.update_developer_in_registry(
             &registry_id,
             developer_name.clone(),
-            github_username.clone(),
+            Some(github_username.clone()),
             Some("https://example.com/new-image.png".to_string()),
             Some("Updated developer description".to_string()),
             Some("https://newsite.com".to_string()),
@@ -160,6 +166,7 @@ mod tests {
         let add_app_tx = interface.add_app_to_registry(
             &registry_id,
             app_name.clone(),
+            owner()?,
             Some("Test application description".to_string()),
         ).await.map_err(|e| anyhow::anyhow!(e))?;
         info!("App added, tx: {}", add_app_tx);
@@ -212,6 +219,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "live: needs a key and Sui testnet"]
     async fn test_registry_with_multiple_entities() -> Result<()> {
         init_test().await?;
 
@@ -237,8 +245,9 @@ mod tests {
             
             let tx = interface.add_developer_to_registry(
                 &registry_id,
+                owner()?,
                 dev_name.clone(),
-                github.clone(),
+                Some(github.clone()),
                 None,
                 Some(format!("Developer {} description", i)),
                 None,
@@ -276,6 +285,7 @@ mod tests {
             let tx = interface.add_app_to_registry(
                 &registry_id,
                 app_name.clone(),
+                owner()?,
                 Some(format!("App {} description", i)),
             ).await.map_err(|e| anyhow::anyhow!(e))?;
             wait_tx(&tx).await?;
@@ -320,6 +330,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "live: needs a key and Sui testnet"]
     async fn test_registry_with_env_package_id() -> Result<()> {
         init_test().await?;
 
@@ -350,8 +361,9 @@ mod tests {
             info!("Testing developer operation with env package registry");
             let tx = interface.add_developer_to_registry(
                 &registry_id,
+                owner()?,
                 dev_name.clone(),
-                github,
+                Some(github),
                 None,
                 Some("Test with env package".to_string()),
                 None,

@@ -2,6 +2,7 @@ use rpc::database::EventDatabase;
 use std::env;
 
 #[tokio::test]
+#[ignore = "live: needs a filled database"]
 async fn test_debug_sequence_lookup() -> Result<(), Box<dyn std::error::Error>> {
     // Load environment variables from .env file manually
     dotenvy::dotenv().ok();

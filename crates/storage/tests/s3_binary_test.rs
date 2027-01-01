@@ -3,6 +3,7 @@ use storage::s3::S3Client;
 use sha2::{Sha256, Digest};
 
 #[tokio::test]
+#[ignore = "live: needs the S3 bucket"]
 async fn test_write_and_read_binary() -> Result<()> {
     // Initialize S3 client with silvana-distribution bucket
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
@@ -101,6 +102,7 @@ async fn test_write_and_read_binary() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the S3 bucket"]
 async fn test_binary_with_different_mime_types() -> Result<()> {
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
     
@@ -139,6 +141,7 @@ async fn test_binary_with_different_mime_types() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the S3 bucket"]
 async fn test_binary_edge_cases() -> Result<()> {
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
     

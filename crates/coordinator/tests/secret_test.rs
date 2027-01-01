@@ -13,6 +13,7 @@ use uuid::Uuid;
 /// - SILVANA_RPC_SERVER environment variable should be set (defaults to https://rpc-devnet.silvana.dev)
 /// - The RPC server should have secrets storage configured
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_coordinator_secret_storage_and_retrieval() {
     // Initialize rustls for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -148,6 +149,7 @@ async fn test_coordinator_secret_storage_and_retrieval() {
 
 /// Test that retrieval of non-existent secrets fails appropriately
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_retrieve_nonexistent_secret() {
     // Initialize rustls for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -208,6 +210,7 @@ async fn test_retrieve_nonexistent_secret() {
 
 /// Test storing and retrieving secrets with minimal fields (only required fields)
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_minimal_secret_fields() {
     // Initialize rustls for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();

@@ -80,6 +80,8 @@ async fn get_events_by_app_instance_sequence_direct(
                 data_availability: "test".to_string(),
                 block_number: 0,
                 block_proof: Some(false),
+                settlement_proof: None,
+                settlement_proof_chain: None,
                 proof_event_type: 1, // ProofSubmitted
                 sequences: vec![request.sequence],
                 merged_sequences_1: vec![],
@@ -102,6 +104,7 @@ async fn get_events_by_app_instance_sequence_direct(
 }
 
 #[tokio::test]
+#[ignore = "live: needs a filled database"]
 async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>> {
 
     // Load environment variables from .env file manually

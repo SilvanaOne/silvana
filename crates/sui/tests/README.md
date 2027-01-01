@@ -34,26 +34,26 @@ The tests will automatically load the `.env` file using `dotenvy`.
 ### Run All Registry Tests
 
 ```bash
-cargo test --package sui --test registry_test
+cargo test --package sui --test registry_test -- --ignored
 ```
 
 ### Run Specific Test
 
 ```bash
 # Test basic registry operations
-cargo test --package sui --test registry_test test_registry_operations
+cargo test --package sui --test registry_test test_registry_operations -- --ignored
 
 # Test with multiple entities
-cargo test --package sui --test registry_test test_registry_with_multiple_entities
+cargo test --package sui --test registry_test test_registry_with_multiple_entities -- --ignored
 
 # Test with environment package ID
-cargo test --package sui --test registry_test test_registry_with_env_package_id
+cargo test --package sui --test registry_test test_registry_with_env_package_id -- --ignored
 ```
 
 ### Run with Debug Output
 
 ```bash
-RUST_LOG=info cargo test --package sui --test registry_test -- --nocapture
+RUST_LOG=info cargo test --package sui --test registry_test -- --ignored --nocapture
 ```
 
 ## Test Structure

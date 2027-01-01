@@ -105,60 +105,6 @@ fn encode_base56(data: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::SharedState;
-
-    #[tokio::test]
-    async fn test_generate_job_id() {
-        // Set environment variables for test
-        unsafe {
-            std::env::set_var("SUI_ADDRESS", "0x123");
-            std::env::set_var("SUI_CHAIN", "testnet");
-        }
-
-        // Create a test shared state
-        let state = SharedState::new();
-
-        // Generate a job ID
-        let job_id = generate_job_id(
-            &state,
-            "test_dev",
-            "test_agent",
-            "test_method",
-            "test_app_instance",
-            123,
-            1692537600000, // Fixed timestamp for reproducible tests
-        ).expect("Should generate job ID in test");
-
-        // Should start with "sn" prefix
-        assert!(job_id.starts_with("sn"));
-
-        // Should be longer than just "sn"
-        assert!(job_id.len() > 2);
-
-        // Should be deterministic - same inputs should produce same output
-        let job_id2 = generate_job_id(
-            &state,
-            "test_dev",
-            "test_agent",
-            "test_method",
-            "test_app_instance",
-            123,
-            1692537600000, // Same timestamp
-        ).expect("Should generate job ID in test");
-        assert_eq!(job_id, job_id2);
-
-        // Different inputs should produce different outputs
-        let job_id3 = generate_job_id(
-            &state,
-            "test_dev",
-            "test_agent",
-            "test_method",
-            "test_app_instance",
-            124, // Different sequence
-            1692537600000,
-        ).expect("Should generate job ID in test");
-        assert_ne!(job_id, job_id3);
-    }
 
     #[test]
     fn test_base56_encoding() {

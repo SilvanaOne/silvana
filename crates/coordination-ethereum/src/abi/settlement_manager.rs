@@ -9,5 +9,5 @@ sol! {
     #[sol(rpc)]
     #[derive(Debug)]
     SettlementManager,
-    "../../solidity/coordination/out/SettlementManager.sol/SettlementManager.json"
+    "../../solidity/coordination/abi/SettlementManager.json"
 }

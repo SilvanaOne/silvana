@@ -5,6 +5,7 @@ use std::env;
 use tracing::{info, debug};
 
 #[tokio::test]
+#[ignore = "live: needs a filled database"]
 async fn test_search_coordinator_id() -> Result<(), Box<dyn std::error::Error>> {
     // Load environment variables from .env file manually
     dotenvy::dotenv().ok();
@@ -117,6 +118,7 @@ async fn test_search_coordinator_id() -> Result<(), Box<dyn std::error::Error>> 
 }
 
 #[tokio::test]
+#[ignore = "live: needs a filled database"]
 async fn test_direct_database_query() -> Result<(), Box<dyn std::error::Error>> {
     use sea_orm::{Database, ConnectionTrait, Statement};
     use std::env;

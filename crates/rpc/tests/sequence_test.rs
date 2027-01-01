@@ -23,6 +23,7 @@ fn get_unique_coordinator_id() -> String {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_sequence_events_round_trip() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -146,8 +147,6 @@ async fn test_sequence_events_round_trip() {
             let search_request = Request::new(SearchEventsRequest {
                 search_query: format!("coordinator_id:{}", coordinator_id),
                 limit: Some(200),
-                offset: None,
-                coordinator_id: Some(coordinator_id.clone()),
             });
 
             println!("Search request: {:?}", &search_request);
@@ -295,6 +294,7 @@ fn create_test_events_with_sequences(coordinator_id: &str) -> Vec<(Event, u64, S
                     session_id: format!("seq-test-session-{}", sequence),
                     job_id: job_id.clone(),
                     app_instance_id: "test-app-instance".to_string(),
+                    chain: "mina:devnet".to_string(),
                     block_number: 1000000 + i as u64,
                     tx_hash: format!("0x{:064x}", i),
                     event_timestamp: get_current_timestamp() + i as u64,

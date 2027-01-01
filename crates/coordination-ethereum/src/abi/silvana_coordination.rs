@@ -9,5 +9,5 @@ sol! {
     #[sol(rpc)]
     #[derive(Debug)]
     SilvanaCoordination,
-    "../../solidity/coordination/out/SilvanaCoordination.sol/SilvanaCoordination.json"
+    "../../solidity/coordination/abi/SilvanaCoordination.json"
 }

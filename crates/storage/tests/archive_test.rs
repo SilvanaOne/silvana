@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 
 #[tokio::test]
+#[ignore = "live: needs the S3 bucket"]
 async fn test_pack_examples_add_folder() -> Result<()> {
     // Initialize S3 client
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
@@ -112,6 +113,7 @@ async fn test_pack_examples_add_folder() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the S3 bucket"]
 async fn test_pack_and_unpack_with_temp_folder() -> Result<()> {
     // Initialize S3 client
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
@@ -193,6 +195,7 @@ async fn test_pack_and_unpack_with_temp_folder() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the S3 bucket"]
 async fn test_archive_size_limits() -> Result<()> {
     let temp_dir = TempDir::new()?;
     let source_dir = temp_dir.path().join("large");
@@ -229,6 +232,7 @@ async fn test_archive_size_limits() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs the S3 bucket"]
 async fn test_custom_config() -> Result<()> {
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
     

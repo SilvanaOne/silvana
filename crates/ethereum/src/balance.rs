@@ -210,6 +210,7 @@ mod tests {
     }
     
     #[tokio::test]
+    #[ignore = "live: needs a local Anvil"]
     async fn test_balance_localhost() {
         // This test requires a local Ethereum node running
         // Skip if not available

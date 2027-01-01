@@ -12,6 +12,7 @@ use tidb::TidbBackend;
 use tonic::Request;
 
 #[tokio::test]
+#[ignore = "live: needs a filled database"]
 async fn test_get_events_by_sequence() -> Result<()> {
     dotenv().ok();
 
@@ -112,6 +113,7 @@ async fn test_get_events_by_sequence() -> Result<()> {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a filled database"]
 async fn test_direct_jobs_query() -> Result<()> {
     use sea_orm::{Database, QuerySelect};
     use tidb::entity::jobs;

@@ -9,5 +9,5 @@ sol! {
     #[sol(rpc)]
     #[derive(Debug)]
     AppInstanceManager,
-    "../../solidity/coordination/out/AppInstanceManager.sol/AppInstanceManager.json"
+    "../../solidity/coordination/abi/AppInstanceManager.json"
 }

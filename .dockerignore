@@ -1,0 +1,21 @@
+# An allow-list: everything is left out, then only what an image build reads comes back in.
+*
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!crates
+!proto
+!solidity
+!xtask
+!docker/rpc/build/start.sh
+
+# Never in an image build, at any depth. The certificate is public and part of the program.
+**/.env*
+**/*.pem
+!crates/monitoring/src/isrg-root-x1.pem
+**/*.key
+**/target
+**/node_modules
+**/.git
+**/.DS_Store
+**/logs

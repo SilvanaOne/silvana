@@ -25,6 +25,7 @@ fn get_unique_coordinator_id() -> String {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server and NATS"]
 async fn test_nats_roundtrip_latency() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();

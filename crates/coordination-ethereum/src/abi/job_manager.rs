@@ -9,5 +9,5 @@ sol! {
     #[sol(rpc)]
     #[derive(Debug)]
     JobManager,
-    "../../solidity/coordination/out/JobManager.sol/JobManager.json"
+    "../../solidity/coordination/abi/JobManager.json"
 }

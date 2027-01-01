@@ -9,5 +9,5 @@ sol! {
     #[sol(rpc)]
     #[derive(Debug)]
     StorageManager,
-    "../../solidity/coordination/out/StorageManager.sol/StorageManager.json"
+    "../../solidity/coordination/abi/StorageManager.json"
 }

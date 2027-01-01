@@ -9,5 +9,5 @@ sol! {
     #[sol(rpc)]
     #[derive(Debug)]
     ProofManager,
-    "../../solidity/coordination/out/ProofManager.sol/ProofManager.json"
+    "../../solidity/coordination/abi/ProofManager.json"
 }

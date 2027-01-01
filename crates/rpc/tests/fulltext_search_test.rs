@@ -19,6 +19,7 @@ fn get_unique_coordinator_id() -> String {
 }
 
 #[tokio::test]
+#[ignore = "live: needs a running RPC server"]
 async fn test_fulltext_search_coordinator_messages() {
     // Initialize Rustls crypto provider for HTTPS connections
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -80,7 +81,7 @@ async fn test_fulltext_search_coordinator_messages() {
     // Step 3: Poll for indexed data with timeout and attempts
     println!("⏳ Polling for events to be processed and indexed...");
     let indexing_verified =
-        verify_indexing_with_polling(&mut client, &coordinator_id, last_send_time).await;
+        verify_indexing_with_polling(&mut client, last_send_time).await;
     if !indexing_verified {
         panic!("❌ TIMEOUT: Events were not indexed within the expected timeframe");
     }
@@ -110,20 +111,14 @@ async fn test_fulltext_search_coordinator_messages() {
     test_basic_search(&mut client, &coordinator_id, "database connection", 2).await;
     search_latencies.push(start.elapsed().as_millis());
 
-    // Test 5: Search with coordinator filter
-    test_coordinator_filtered_search(&mut client, &coordinator_id).await;
-
-    // Test 6: Pagination test
-    test_search_pagination(&mut client, &coordinator_id).await;
-
-    // Test 7: Empty query handling
+    // Test 5: Empty query handling
     test_empty_query_handling(&mut client).await;
 
-    // Test 8: Relevance scoring validation
-    test_relevance_scoring(&mut client, &coordinator_id).await;
+    // Test 6: Relevance scoring validation
+    test_relevance_scoring(&mut client).await;
 
-    // Test 9: Multi-language search (if supported)
-    test_multilanguage_search(&mut client, &coordinator_id).await;
+    // Test 7: Multi-language search (if supported)
+    test_multilanguage_search(&mut client).await;
 
     // Calculate and display performance statistics
     let total_scenarios_time = scenarios_start.elapsed();
@@ -157,7 +152,6 @@ async fn test_fulltext_search_coordinator_messages() {
 
 async fn verify_indexing_with_polling(
     client: &mut SilvanaRpcServiceClient<tonic::transport::Channel>,
-    coordinator_id: &str,
     last_send_time: std::time::Instant,
 ) -> bool {
     let timeout = std::time::Duration::from_secs(10);
@@ -172,8 +166,6 @@ async fn verify_indexing_with_polling(
         let request = Request::new(SearchEventsRequest {
             search_query: "error".to_string(),
             limit: Some(10),
-            offset: None,
-            coordinator_id: Some(coordinator_id.to_string()),
         });
 
         match client.search_events(request).await {
@@ -240,8 +232,6 @@ async fn test_basic_search(
         let request = Request::new(SearchEventsRequest {
             search_query: search_term.to_string(),
             limit: Some(10),
-            offset: None,
-            coordinator_id: Some(coordinator_id.to_string()),
         });
 
         match client.search_events(request).await {
@@ -298,8 +288,6 @@ async fn test_basic_search(
         search_term,
         search_result.events.len()
     );
-    assert_eq!(search_result.total_count as usize, expected_count);
-    assert_eq!(search_result.returned_count as usize, expected_count);
 
     // Verify all results contain the search term
     for event_with_relevance in &search_result.events {
@@ -342,147 +330,6 @@ async fn test_basic_search(
     );
 }
 
-async fn test_coordinator_filtered_search(
-    client: &mut SilvanaRpcServiceClient<tonic::transport::Channel>,
-    coordinator_id: &str,
-) {
-    println!("🔍 Testing coordinator-filtered search");
-
-    // Search without coordinator filter (should find events from multiple coordinators)
-    let request = Request::new(SearchEventsRequest {
-        search_query: "error".to_string(),
-        limit: Some(10),
-        offset: None,
-        coordinator_id: None, // No filter
-    });
-
-    let response = client
-        .search_events(request)
-        .await
-        .expect("Unfiltered search should succeed");
-
-    let _unfiltered_result = response.into_inner();
-
-    // Search with coordinator filter
-    let request = Request::new(SearchEventsRequest {
-        search_query: "error".to_string(),
-        limit: Some(10),
-        offset: None,
-        coordinator_id: Some(coordinator_id.to_string()),
-    });
-
-    let response = client
-        .search_events(request)
-        .await
-        .expect("Filtered search should succeed");
-
-    let filtered_result = response.into_inner();
-
-    assert!(
-        filtered_result.success,
-        "Filtered search should be successful"
-    );
-    assert!(
-        filtered_result.events.len() > 0,
-        "Should find events for our coordinator"
-    );
-
-    // Verify all results are from the correct coordinator
-    for event_with_relevance in &filtered_result.events {
-        if let Some(event) = &event_with_relevance.event {
-            if let Some(event::Event::CoordinatorMessage(msg_event)) = &event.event {
-                assert_eq!(msg_event.coordinator_id, coordinator_id);
-            }
-        }
-    }
-
-    println!(
-        "  ✅ Coordinator filter test passed - found {} events for coordinator",
-        filtered_result.events.len()
-    );
-}
-
-async fn test_search_pagination(
-    client: &mut SilvanaRpcServiceClient<tonic::transport::Channel>,
-    coordinator_id: &str,
-) {
-    println!("🔍 Testing search pagination");
-
-    // Get all results first
-    let request = Request::new(SearchEventsRequest {
-        search_query: "error".to_string(),
-        limit: None,
-        offset: None,
-        coordinator_id: Some(coordinator_id.to_string()),
-    });
-
-    let response = client
-        .search_events(request)
-        .await
-        .expect("Full search should succeed");
-
-    let full_result = response.into_inner();
-    let total_count = full_result.total_count;
-
-    if total_count < 2 {
-        println!("  ⏭️  Skipping pagination test - need at least 2 results");
-        return;
-    }
-
-    // Test pagination - first page
-    let request = Request::new(SearchEventsRequest {
-        search_query: "error".to_string(),
-        limit: Some(2),
-        offset: Some(0),
-        coordinator_id: Some(coordinator_id.to_string()),
-    });
-
-    let response = client
-        .search_events(request)
-        .await
-        .expect("Paginated search should succeed");
-
-    let page1_result = response.into_inner();
-
-    assert_eq!(page1_result.total_count, total_count);
-    assert!(page1_result.returned_count <= 2);
-    assert_eq!(
-        page1_result.events.len(),
-        page1_result.returned_count as usize
-    );
-
-    // Test pagination - second page if enough results
-    if total_count > 2 {
-        let request = Request::new(SearchEventsRequest {
-            search_query: "error".to_string(),
-            limit: Some(2),
-            offset: Some(2),
-            coordinator_id: Some(coordinator_id.to_string()),
-        });
-
-        let response = client
-            .search_events(request)
-            .await
-            .expect("Second page search should succeed");
-
-        let page2_result = response.into_inner();
-
-        assert_eq!(page2_result.total_count, total_count);
-        // Ensure we don't get the same results
-        if !page1_result.events.is_empty() && !page2_result.events.is_empty() {
-            assert_ne!(
-                page1_result.events[0].id, page2_result.events[0].id,
-                "Pages should contain different results"
-            );
-        }
-    }
-
-    println!(
-        "  ✅ Pagination test passed - total: {}, page size: 2",
-        total_count
-    );
-}
-
 async fn test_empty_query_handling(
     client: &mut SilvanaRpcServiceClient<tonic::transport::Channel>,
 ) {
@@ -491,8 +338,6 @@ async fn test_empty_query_handling(
     let request = Request::new(SearchEventsRequest {
         search_query: "".to_string(),
         limit: Some(10),
-        offset: None,
-        coordinator_id: None,
     });
 
     let response = client.search_events(request).await;
@@ -514,15 +359,12 @@ async fn test_empty_query_handling(
 
 async fn test_relevance_scoring(
     client: &mut SilvanaRpcServiceClient<tonic::transport::Channel>,
-    coordinator_id: &str,
 ) {
     println!("🔍 Testing relevance scoring");
 
     let request = Request::new(SearchEventsRequest {
         search_query: "error critical".to_string(),
         limit: Some(10),
-        offset: None,
-        coordinator_id: Some(coordinator_id.to_string()),
     });
 
     let response = client
@@ -570,7 +412,6 @@ async fn test_relevance_scoring(
 
 async fn test_multilanguage_search(
     client: &mut SilvanaRpcServiceClient<tonic::transport::Channel>,
-    coordinator_id: &str,
 ) {
     println!("🔍 Testing multi-language search");
 
@@ -578,8 +419,6 @@ async fn test_multilanguage_search(
     let request = Request::new(SearchEventsRequest {
         search_query: "ネットワーク".to_string(),
         limit: Some(10),
-        offset: None,
-        coordinator_id: Some(coordinator_id.to_string()),
     });
 
     let response = client
@@ -593,8 +432,6 @@ async fn test_multilanguage_search(
     let request = Request::new(SearchEventsRequest {
         search_query: "区块链".to_string(),
         limit: Some(10),
-        offset: None,
-        coordinator_id: Some(coordinator_id.to_string()),
     });
 
     let response = client

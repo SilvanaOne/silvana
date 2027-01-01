@@ -185,7 +185,7 @@ mod tests {
     use crate::metrics::*;
 
     #[tokio::test]
-    #[ignore] // Requires actual endpoint
+    #[ignore = "live: needs a health endpoint"]
     async fn test_send_health_metrics() {
         let _metrics = HealthMetrics {
             timestamp: "2024-01-01T00:00:00Z".to_string(),

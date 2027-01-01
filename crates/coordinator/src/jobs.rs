@@ -317,6 +317,7 @@ mod tests {
                 "dev1".to_string(),
                 "agent1".to_string(),
                 "method1".to_string(),
+                "sui".to_string(),
             )
             .await;
 
@@ -353,6 +354,7 @@ mod tests {
                 "dev1".to_string(),
                 "agent1".to_string(),
                 "method1".to_string(),
+                "sui".to_string(),
             )
             .await;
 
@@ -362,6 +364,7 @@ mod tests {
                 "dev1".to_string(),
                 "agent1".to_string(),
                 "method2".to_string(),
+                "sui".to_string(),
             )
             .await;
 
@@ -405,6 +408,7 @@ mod tests {
                 "dev1".to_string(),
                 "agent1".to_string(),
                 "method1".to_string(),
+                "sui".to_string(),
             )
             .await;
 
@@ -414,6 +418,7 @@ mod tests {
                 "dev1".to_string(),
                 "agent1".to_string(),
                 "method1".to_string(),
+                "sui".to_string(),
             )
             .await;
 
@@ -440,6 +445,7 @@ mod tests {
                 "dev1".to_string(),
                 "agent1".to_string(),
                 "method1".to_string(),
+                "sui".to_string(),
             )
             .await;
 
@@ -462,6 +468,7 @@ mod tests {
                 "dev1".to_string(),
                 "agent1".to_string(),
                 "method2".to_string(),
+                "sui".to_string(),
             )
             .await;
 

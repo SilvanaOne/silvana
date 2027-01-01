@@ -938,7 +938,8 @@ mod tests {
         assert_eq!(proto_type_to_rust("string", false, false), "String");
         assert_eq!(proto_type_to_rust("string", false, true), "Option<String>");
         assert_eq!(proto_type_to_rust("uint64", false, false), "i64");
-        assert_eq!(proto_type_to_rust("string", true, false), "Option<String>");
+        // A list keeps its base type here; the caller writes lists as JSON text.
+        assert_eq!(proto_type_to_rust("string", true, false), "String");
     }
 
     #[test]

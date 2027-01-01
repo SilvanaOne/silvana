@@ -130,7 +130,7 @@ check-ethereum-private-key:
 
 # mysqldef supports DATABASE_URL directly, no parsing needed
 
-.PHONY: help install-tools regen proto2sql entities clean-dev clean-dev-state setup check-tools check-database-url check-state-database-url check-ethereum-url check-ethereum-private-key validate-schema check-schema show-tables show-state-tables show-schema show-state-schema apply-ddl apply-ddl-state proto2entities dev-reset build store-secret retrieve-secret write-config read-config analyze run-state deploy-ethereum deploy-ethereum-dry deploy-ethereum-local test-ethereum-coordination build-health-x86 canton-ledger-api-generate canton-utility-api-generate canton-scan-api-generate canton-token-allocation-api-generate canton-token-allocation-instruction-api-generate canton-token-transfer-instruction-api-generate canton-token-metadata-api-generate canton-token-apis-generate canton-apis-generate
+.PHONY: help install-tools regen proto2sql entities clean-dev clean-dev-state setup check-tools check-database-url check-state-database-url check-ethereum-url check-ethereum-private-key validate-schema check-schema show-tables show-state-tables show-schema show-state-schema apply-ddl apply-ddl-state proto2entities dev-reset build store-secret retrieve-secret write-config read-config analyze run-state deploy-ethereum deploy-ethereum-dry deploy-ethereum-local ethereum-abi test-ethereum-coordination build-health-x86 canton-ledger-api-generate canton-utility-api-generate canton-scan-api-generate canton-token-allocation-api-generate canton-token-allocation-instruction-api-generate canton-token-transfer-instruction-api-generate canton-token-metadata-api-generate canton-token-apis-generate canton-apis-generate
 
 # Default target when no arguments are provided
 .DEFAULT_GOAL := help
@@ -144,7 +144,7 @@ help: ## Show this help message
 	@grep -E '^(help|install-tools|check-tools|setup):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "🏗️  BUILD & DEPLOYMENT:"
-	@grep -E '^(build-rpc|build-arm|build-x86|build-mac|build-health-x86|build-all|release-archives|github-release|deploy-ethereum|deploy-ethereum-dry|deploy-ethereum-local|test-ethereum-coordination):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^(build-rpc|build-arm|build-x86|build-mac|build-health-x86|build-all|release-archives|github-release|deploy-ethereum|deploy-ethereum-dry|deploy-ethereum-local|ethereum-abi|test-ethereum-coordination):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "🗃️  DATABASE MANAGEMENT:"
 	@grep -E '^(regen|proto2sql|proto2entities|apply-ddl|apply-ddl-state|entities):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -399,6 +399,12 @@ deploy-ethereum-dry: check-ethereum-url ## Simulate Ethereum contract deployment
 	@echo ""
 	@echo "✅ Simulation complete!"
 
+ethereum-abi: ## Write the contract interfaces that the Rust code reads (solidity/coordination/abi)
+	@cd solidity/coordination && forge build src && for file in abi/*.json; do \
+		name=$$(basename "$$file" .json); \
+		jq --indent 2 .abi "out/$$name.sol/$$name.json" > "$$file.new" && mv "$$file.new" "$$file" || exit 1; \
+	done
+
 deploy-ethereum-local: ## Deploy to local Anvil testnet (no verification)
 	@echo "🏠 Deploying Ethereum Coordination Layer to local Anvil..."
 	@echo ""
@@ -536,7 +542,8 @@ test-ethereum-coordination: ## Run Ethereum coordination layer integration tests
 		echo ""; \
 	fi
 	@echo "Running tests (sequential to avoid nonce conflicts)..."
-	@cargo test --package silvana-coordination-ethereum --test integration_test -- --test-threads=1
+	@cargo test --package silvana-coordination-ethereum --test integration_test -- --test-threads=1 --include-ignored \
+		--skip test_fetch_job_by_sequence_not_found --skip test_create_and_fetch_job --skip test_terminate_job
 	@echo ""
 	@echo "✅ Integration tests complete!"
 

@@ -216,6 +216,7 @@ mod tests {
     use std::env;
 
     #[tokio::test]
+    #[ignore = "live: needs a database"]
     async fn test_database_connection() {
         // This test requires STATE_DATABASE_URL to be set
         if let Ok(url) = env::var("STATE_DATABASE_URL") {
