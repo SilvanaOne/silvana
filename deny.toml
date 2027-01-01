@@ -1,0 +1,53 @@
+# The cargo-deny policy: advisories, sources, licences and duplicates of the crates. The kit asks for these values.
+# This repository's own parts: allow-git, skip and ignore. Each skip and ignore has a reason.
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+unmaintained = "workspace"
+unsound = "all"
+yanked = "deny"
+patched = "deny"
+unused-ignored-advisory = "deny"
+ignore-expiry = "P0D"
+# { id = "RUSTSEC-2099-0001", allow = ["the crate that uses it"], expiry = "2099-01-31", reason = "why nobody can reach it" },
+ignore = []
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# For path and git dependencies of crates with publish = false.
+allow-wildcard-paths = true
+# { crate = "name@1.2.3", reason = "who still needs the old version" },
+skip = []
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+unused-allowed-license = "allow"
+confidence-threshold = 0.93
+# Crates of ours with publish = false need no licence field.
+private = { ignore = true }
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+required-git-spec = "rev"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# "https://github.com/OWNER/REPO" of our own repositories, each used at one full commit. The kit reads this list too.
+allow-git = ["https://github.com/MystenLabs/sui-rust-sdk.git", "https://github.com/o1-labs/proof-systems"]

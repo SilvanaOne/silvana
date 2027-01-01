@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # Core dependencies
@@ -14,9 +15,8 @@ tracing.workspace = true
 # Async utilities
 async-trait.workspace = true
 
-
 # Random number generation for retry jitter
-fastrand = "2.3"
+fastrand.workspace = true
 
 # NATS (optional for publishing)
 

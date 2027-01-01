@@ -1,0 +1,85 @@
+# The calls and types that no code may use. Every entry above the last line must stay.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+# allow-invalid hides a wrong path. Your own entry may have it when a crate of the workspace knows the path, or when only a feature that is
+# off has it: then its reason names the feature. For another workspace write a clippy.toml of its own, and run `cargo clean` there once.
+await-holding-invalid-types = [
+    { path = "tracing::span::Entered", reason = "use Instrument::instrument, or Span::in_scope for code without .await" },
+    { path = "tracing::span::EnteredSpan", reason = "use Instrument::instrument" },
+    { path = "std::io::StdoutLock", reason = "drop the lock before .await" },
+    { path = "std::io::StdinLock", reason = "use tokio::io::stdin in async code" },
+    { path = "dashmap::mapref::one::Ref", reason = "clone the value and drop the guard before .await" },
+    { path = "dashmap::mapref::one::RefMut", reason = "drop the guard before .await" },
+    { path = "dashmap::mapref::one::MappedRef", reason = "drop the guard before .await" },
+    { path = "dashmap::mapref::one::MappedRefMut", reason = "drop the guard before .await" },
+    { path = "dashmap::mapref::multiple::RefMulti", reason = "drop the guard before .await" },
+    { path = "dashmap::mapref::multiple::RefMutMulti", reason = "drop the guard before .await" },
+    { path = "dashmap::mapref::entry::Entry", reason = "drop the entry before .await" },
+    { path = "dashmap::mapref::entry::OccupiedEntry", reason = "drop the entry before .await" },
+    { path = "dashmap::mapref::entry::VacantEntry", reason = "drop the entry before .await" },
+    { path = "dashmap::iter::Iter", reason = "collect the keys and drop the iterator before .await" },
+    { path = "dashmap::iter::IterMut", reason = "collect the keys and drop the iterator before .await" },
+    { path = "dashmap::setref::one::Ref", reason = "drop the guard before .await" },
+    { path = "dashmap::setref::multiple::RefMulti", reason = "drop the guard before .await" },
+    { path = "dashmap::iter_set::Iter", reason = "collect the keys and drop the iterator before .await" },
+]
+
+disallowed-methods = [
+    # They stop the program on input that somebody else chooses.
+    { path = "core::iter::Iterator::sum", reason = "integers and decimals wrap or panic on overflow: use try_fold with checked_add, or fold with saturating_add; for f64 fold(0.0, |a, b| a + b)" },
+    { path = "core::iter::Iterator::product", reason = "integers and decimals wrap or panic on overflow: use try_fold with checked_mul, or fold with saturating_mul; for f64 fold(1.0, |a, b| a * b)" },
+    { path = "slice::split_at", reason = "panics out of bounds: use split_at_checked" },
+    { path = "str::split_at", reason = "panics out of bounds and inside a letter: use split_at_checked" },
+    { path = "slice::copy_from_slice", reason = "panics when the lengths differ: use try_into or zip" },
+    { path = "std::time::Duration::from_secs_f64", reason = "panics on NaN, negative and large values: use try_from_secs_f64" },
+    { path = "std::time::Duration::mul_f64", reason = "panics on an invalid result: use checked integer arithmetic" },
+    { path = "std::time::Duration::div_f64", reason = "panics on an invalid result: use checked integer arithmetic" },
+    { path = "std::env::vars", reason = "panics on a value that is not UTF-8: use std::env::vars_os" },
+    { path = "std::env::args", reason = "panics on a value that is not UTF-8: use std::env::args_os" },
+    { path = "std::thread::spawn", reason = "panics when no thread can start: use std::thread::Builder::spawn" },
+    { path = "tokio::task::block_in_place", reason = "panics on a current-thread runtime: use spawn_blocking", allow-invalid = true },
+    { path = "tokio::runtime::Handle::current", reason = "panics outside a runtime: use Handle::try_current", allow-invalid = true },
+    { path = "std::env::set_var", reason = "unsound once other threads run" },
+    { path = "std::env::remove_var", reason = "unsound once other threads run" },
+    # One source of randomness for keys, nonces and ids.
+    { path = "rand::rng", reason = "use the system's generator, such as aws_lc_rs::rand::SystemRandom", allow-invalid = true },
+    { path = "rand::thread_rng", reason = "use the system's generator, such as aws_lc_rs::rand::SystemRandom", allow-invalid = true },
+    { path = "rand::random", reason = "use the system's generator, such as aws_lc_rs::rand::SystemRandom", allow-invalid = true },
+    { path = "rand::random_range", reason = "use the system's generator, such as aws_lc_rs::rand::SystemRandom", allow-invalid = true },
+    { path = "rand::fill", reason = "use the system's generator, such as aws_lc_rs::rand::SystemRandom", allow-invalid = true },
+    { path = "rand_core::Rng::fill_bytes", reason = "use aws_lc_rs::rand::SystemRandom, or OsRng with try_fill_bytes", allow-invalid = true },
+    { path = "rand_core::RngCore::fill_bytes", reason = "use aws_lc_rs::rand::SystemRandom, or OsRng with try_fill_bytes", allow-invalid = true },
+    # One HTTP and WebSocket client per repository, with its limits of time and size and with TLS 1.3.
+    { path = "reqwest::Client::new", reason = "use this repository's client: it has the limits and TLS settings" },
+    { path = "reqwest::Client::builder", reason = "use this repository's client: it has the limits and TLS settings" },
+    { path = "reqwest::ClientBuilder::new", reason = "use this repository's client: it has the limits and TLS settings" },
+    { path = "reqwest::get", reason = "use this repository's client: it has the limits and TLS settings" },
+    { path = "reqwest::blocking::Client::new", reason = "use this repository's client", allow-invalid = true },
+    { path = "reqwest::blocking::Client::builder", reason = "use this repository's client", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::new", reason = "use this repository's client", allow-invalid = true },
+    { path = "reqwest::blocking::get", reason = "use this repository's client", allow-invalid = true },
+    { path = "tokio_tungstenite::connect_async", reason = "use this repository's WebSocket client", allow-invalid = true },
+    { path = "tokio_tungstenite::connect_async_with_config", reason = "use this repository's WebSocket client", allow-invalid = true },
+    { path = "tokio_tungstenite::connect_async_tls_with_config", reason = "use this repository's WebSocket client", allow-invalid = true },
+    { path = "tokio_tungstenite::client_async_tls", reason = "use this repository's WebSocket client", allow-invalid = true },
+    { path = "tokio_tungstenite::client_async_tls_with_config", reason = "use this repository's WebSocket client", allow-invalid = true },
+    { path = "reqwest::ClientBuilder::tls_backend_preconfigured", reason = "use this repository's client and its TLS settings", allow-invalid = true },
+    { path = "reqwest::ClientBuilder::use_preconfigured_tls", reason = "use this repository's client and its TLS settings", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::tls_backend_preconfigured", reason = "use this repository's client", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::use_preconfigured_tls", reason = "use this repository's client", allow-invalid = true },
+    # The other side's certificate is always checked. The first two names are those before reqwest 0.13.
+    { path = "reqwest::ClientBuilder::danger_accept_invalid_certs", reason = "certificates are always checked", allow-invalid = true },
+    { path = "reqwest::ClientBuilder::danger_accept_invalid_hostnames", reason = "host names are always checked", allow-invalid = true },
+    { path = "reqwest::ClientBuilder::tls_danger_accept_invalid_certs", reason = "certificates are always checked", allow-invalid = true },
+    { path = "reqwest::ClientBuilder::tls_danger_accept_invalid_hostnames", reason = "host names are always checked", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::danger_accept_invalid_certs", reason = "certificates are always checked", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::danger_accept_invalid_hostnames", reason = "host names are always checked", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::tls_danger_accept_invalid_certs", reason = "certificates are always checked", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::tls_danger_accept_invalid_hostnames", reason = "host names are always checked", allow-invalid = true },
+    { path = "rustls::ClientConfig::dangerous", reason = "no verifier of our own: use the platform's or webpki's", allow-invalid = true },
+    { path = "rustls::ConfigBuilder::dangerous", reason = "no verifier of our own: use the platform's or webpki's", allow-invalid = true },
+    # This repository's own entries stand below this line.
+]

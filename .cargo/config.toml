@@ -1,2 +1,6 @@
 [alias]
 x = "run -p xtask --"
+
+# No version that is younger than a week: a bad release is usually found in that time.
+[registry]
+global-min-publish-age = "7 days"

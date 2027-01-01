@@ -27,6 +27,9 @@ members = [
     "crates/state",
     "crates/sdk",
     "xtask",
+    "infra/tidb/drop_all_tables",
+    "infra/tidb/drop_state_tables",
+    "infra/tidb/proto-to-ddl",
 ]
 exclude = [
     "examples/add-ethereum/agent",
@@ -37,6 +40,7 @@ version = "0.3.9"
 edition = "2024"
 authors = ["DFST"]
 license = "Apache-2.0"
+publish = false
 
 [workspace.dependencies]
 # Dependencies with consistent versions across all crates
@@ -70,14 +74,62 @@ bs58 = "0.5"
 clap = { version = "4", features = ["derive", "env"] }
 rustls = { version = "0.23", features = ["aws-lc-rs"] }
 base64 = "0.22"
-reqwest = { version = "0.12", features = ["json", "multipart"] }
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
 toml = "0.8"
+aes-gcm = "0.10"
+async-stream = "0.3"
+aws-sdk-dynamodb = "1.89"
+aws-sdk-kms = "1.84"
+axum = "0.8"
+base64ct = "1.6"
+bech32 = "0.9"
+bincode = "1.3"
+blake2 = "0.10"
+bollard = "0.19"
+borsh = "1.5"
+bytes = "1"
+crypto-bigint = "=0.5.5"
+duct = "1"
+ed25519-dalek = "3"
+fastrand = "2.3"
+futures-util = "0.3"
+Inflector = "0.11"
+jsonwebtoken = "9.3"
+lazy_static = "1.5"
+libc = "0.2"
+log = "0.4"
+mockall = "0.12"
+mockito = "1.6"
+num-bigint = "0.4"
+num_cpus = "1"
+openssl = "0.10"
+opentelemetry = "0.31"
+opentelemetry-otlp = "0.31"
+opentelemetry_sdk = "0.31"
+prometheus = "0.14"
+regex = "1"
+sqlx = "0.8"
+sys-info = "0.9"
+sysinfo = "0.35"
+tempfile = "3.8"
+tokio-stream = "0.1"
+tokio-test = "0.4"
+tonic-web = "0.14"
+tower-http = "0.6"
+tracing-appender = "0.2"
+url = "2"
+uuid = "1.10"
 
 # Sui git dependencies
-sui-rpc = { git = "https://github.com/MystenLabs/sui-rust-sdk.git" }
-sui-sdk-types = { git = "https://github.com/MystenLabs/sui-rust-sdk.git" }
-sui-crypto = { git = "https://github.com/MystenLabs/sui-rust-sdk.git", features = ["ed25519"] }
-sui-transaction-builder = { git = "https://github.com/MystenLabs/sui-rust-sdk.git" }
+sui-rpc = { git = "https://github.com/MystenLabs/sui-rust-sdk.git", rev = "fb62af78b30f5dc64eeaec0094ab95b5ce5b7ce2" }
+sui-sdk-types = { git = "https://github.com/MystenLabs/sui-rust-sdk.git", rev = "fb62af78b30f5dc64eeaec0094ab95b5ce5b7ce2" }
+sui-crypto = { git = "https://github.com/MystenLabs/sui-rust-sdk.git", rev = "fb62af78b30f5dc64eeaec0094ab95b5ce5b7ce2", features = ["ed25519"] }
+sui-transaction-builder = { git = "https://github.com/MystenLabs/sui-rust-sdk.git", rev = "fb62af78b30f5dc64eeaec0094ab95b5ce5b7ce2" }
+
+# Mina git dependencies
+mina-hasher = { git = "https://github.com/o1-labs/proof-systems", rev = "a26da0ef12514a9559bb3e111bbbe61a769a8960" }
+mina-signer = { git = "https://github.com/o1-labs/proof-systems", rev = "a26da0ef12514a9559bb3e111bbbe61a769a8960" }
+o1-utils = { git = "https://github.com/o1-labs/proof-systems", rev = "a26da0ef12514a9559bb3e111bbbe61a769a8960" }
 
 # Archive and compression dependencies
 tar = "0.4"
@@ -88,8 +140,9 @@ walkdir = "2.4"
 # Build dependencies
 tonic-build = "0.14"
 tonic-prost = "0.14"
-tonic-prost-build = "0.14.2"
-prost-build = "0.14"
+# From 0.14.6 on, the generated code switches off a clippy rule that finds locks held across an await.
+tonic-prost-build = ">=0.14.2, <0.14.6"
+prost-build = ">=0.14.1, <0.14.6"
 prost-reflect-build = "0.16"
 
 # Alloy for Ethereum interactions

@@ -4,10 +4,11 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 clap.workspace = true
-duct = "1.0"             
+duct.workspace = true
 anyhow.workspace = true
 secrets-client = { path = "../crates/secrets-client" }
 rpc-client = { path = "../crates/rpc-client" }

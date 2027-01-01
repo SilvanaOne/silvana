@@ -573,7 +573,7 @@ regen: check-database-url check-tools setup proto2entities apply-ddl ## Complete
 proto2sql: check-database-url ## Generate DDL from proto files and apply to database
 	@echo "🔄 Generating DDL from proto files..."
 	@mkdir -p $(SQL_DIR)
-	cargo run --manifest-path infra/tidb/proto-to-ddl/Cargo.toml --release -- generate \
+	cargo run --release -p proto-to-ddl -- generate \
 		--proto-file $(PROTO_FILE) \
 		--output $(SQL_DIR)/rpc.sql
 	@echo "✅ DDL generated in $(SQL_DIR)/rpc.sql"
@@ -604,7 +604,7 @@ proto2entities: ## Generate both DDL and entities from proto files (combined)
 	@echo "🔄 Generating DDL and entities from proto files..."
 	@mkdir -p $(SQL_DIR)
 	@rm -rf $(ENTITY_DIR)/*
-	cargo run --manifest-path infra/tidb/proto-to-ddl/Cargo.toml --release -- generate \
+	cargo run --release -p proto-to-ddl -- generate \
 		--proto-file $(PROTO_FILE) \
 		--output $(SQL_DIR)/rpc.sql \
 		--entities \
@@ -662,7 +662,7 @@ apply-ddl-state: check-state-database-url ## Apply state.sql schema to STATE_DAT
 entities: ## Generate Sea-ORM entities from proto file
 	@echo "🔄 Generating Sea-ORM entities from proto file..."
 	@rm -rf $(ENTITY_DIR)/*
-	cargo run --manifest-path infra/tidb/proto-to-ddl/Cargo.toml --release -- generate \
+	cargo run --release -p proto-to-ddl -- generate \
 		--proto-file $(PROTO_FILE) \
 		--output /dev/null \
 		--entities \
@@ -674,7 +674,7 @@ clean-dev: ## Drop all tables for fast development iteration
 	@echo "🗑️  This will completely wipe the database!"
 	@read -p "Are you sure? (y/N): " confirm && [ "$$confirm" = "y" ] || exit 1
 	@echo "🔄 Dropping all tables..."
-	cargo run --manifest-path infra/tidb/drop_all_tables/Cargo.toml --release
+	cargo run --release -p drop_all_tables
 	@echo "🗑️  Removing generated directories..."
 	@rm -rf $(MIGR_DIR)
 	@rm -rf $(SQL_DIR)
@@ -689,7 +689,7 @@ clean-dev-state: check-state-database-url ## Drop all tables in state database f
 	@echo "🗑️  This will completely wipe the state database!"
 	@read -p "Are you sure? (y/N): " confirm && [ "$$confirm" = "y" ] || exit 1
 	@echo "🔄 Dropping all state tables..."
-	cargo run --manifest-path infra/tidb/drop_state_tables/Cargo.toml --release
+	cargo run --release -p drop_state_tables
 	@echo "✅ All state tables dropped"
 	@echo ""
 	@echo "💡 Run 'make apply-ddl-state' to recreate state schema from state/state.sql"
@@ -747,7 +747,7 @@ read-config: ## Read configuration from RPC server (requires: CHAIN=[devnet|test
 show-tables: check-database-url ## Show all tables in the RPC database
 	@echo "📋 Tables in database:"
 	@DB_URL="$(call load_database_url)"; \
-	cargo run --manifest-path infra/tidb/proto-to-ddl/Cargo.toml --release -- \
+	cargo run --release -p proto-to-ddl -- \
 		list-tables --database-url "$$DB_URL"
 
 show-state-tables: check-state-database-url ## Show all tables in the state database
@@ -793,7 +793,7 @@ validate-schema: check-database-url check-tools ## Validate that database schema
 	@echo "🔍 Validating schema consistency..."
 	@DB_URL="$(call load_database_url)"; \
 	DB_URL=$$(echo "$$DB_URL" | xargs); \
-	cargo run --manifest-path infra/tidb/proto-to-ddl/Cargo.toml --release -- validate \
+	cargo run --release -p proto-to-ddl -- validate \
 		--proto-file $(PROTO_FILE) \
 		--database-url "$$DB_URL"
 

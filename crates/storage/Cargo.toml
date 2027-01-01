@@ -4,11 +4,12 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-reqwest.workspace = true
+reqwest = { workspace = true, default-features = true, features = ["multipart"] }
 tokio.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
@@ -26,7 +27,7 @@ ignore.workspace = true
 walkdir.workspace = true
 
 [dev-dependencies]
-tokio-test = "0.4"
+tokio-test.workspace = true
 dotenvy.workspace = true
 tracing-subscriber.workspace = true
-tempfile = "3.8"
+tempfile.workspace = true

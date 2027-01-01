@@ -5,6 +5,7 @@ edition = { workspace = true }
 authors = { workspace = true }
 license = { workspace = true }
 description = "Ethereum coordination layer implementation for Silvana"
+publish.workspace = true
 
 [dependencies]
 silvana-coordination-trait = { path = "../coordination-trait" }
@@ -18,12 +19,12 @@ serde_json = { workspace = true }
 hex = { workspace = true }
 chrono = { workspace = true }
 tracing = { workspace = true }
-toml = "0.8"
+toml.workspace = true
 
 # Alloy for Ethereum interactions
 alloy = { workspace = true }
-async-stream = "0.3"
-futures = "0.3"
+async-stream.workspace = true
+futures.workspace = true
 
 [dev-dependencies]
-tokio-test = "0.4"
+tokio-test.workspace = true

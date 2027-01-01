@@ -5,6 +5,7 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 default-run = "state"
+publish.workspace = true
 
 [[bin]]
 name = "state"
@@ -19,7 +20,7 @@ prost-types.workspace = true
 prost-reflect.workspace = true
 tonic = { workspace = true, features = ["tls-webpki-roots"] }
 tonic-prost.workspace = true
-tonic-web = "0.14"
+tonic-web.workspace = true
 tonic-reflection.workspace = true
 
 # Storage for S3 operations
@@ -28,11 +29,11 @@ storage = { path = "../storage" }
 # Database
 sea-orm.workspace = true
 chrono.workspace = true
-uuid = { version = "1.10", features = ["v4", "serde"] }
+uuid = { workspace = true, features = ["v4", "serde"] }
 
 # Authentication
 ed25519-dalek = "2.1"
-jsonwebtoken = "9.3"
+jsonwebtoken.workspace = true
 
 # AWS SDK for S3
 aws-config.workspace = true
@@ -40,7 +41,7 @@ aws-sdk-s3.workspace = true
 
 # Async runtime
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time", "sync"] }
-tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-stream = { workspace = true, features = ["sync"] }
 async-trait.workspace = true
 futures.workspace = true
 
@@ -64,10 +65,10 @@ sha2.workspace = true
 once_cell.workspace = true
 
 # Optional: For binary only
-tower-http = { version = "0.6", features = ["cors"], optional = true }
+tower-http = { workspace = true, features = ["cors"], optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 clap = { workspace = true, optional = true }
-url = { version = "2", optional = true }
+url = { workspace = true, optional = true }
 
 [build-dependencies]
 tonic-build.workspace = true
@@ -82,5 +83,5 @@ binary = ["tower-http", "tracing-subscriber", "clap", "url"]
 
 [dev-dependencies]
 # For testing
-tempfile = "3.8"
-mockall = "0.12"
+tempfile.workspace = true
+mockall.workspace = true

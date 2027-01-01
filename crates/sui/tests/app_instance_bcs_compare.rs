@@ -13,7 +13,7 @@ use sui::fetch::app_instance_bcs::fetch_app_instance_bcs;
 async fn compare_app_instance_bcs_and_json() -> Result<()> {
     dotenv().ok();
 
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     tracing_subscriber::registry()
         .with(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
         .with(tracing_subscriber::fmt::layer())

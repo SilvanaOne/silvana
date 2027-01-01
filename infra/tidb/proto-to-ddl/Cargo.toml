@@ -1,9 +1,9 @@
 [package]
 name = "proto-to-ddl"
 version = "0.1.0"
-edition = "2024"
-
-[workspace]
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
 
 # Build both a library and the CLI binary
 [lib]
@@ -14,14 +14,14 @@ name = "proto-to-ddl"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4.0", features = ["derive"] }
-anyhow = "1.0"
-regex = "1.0"
-Inflector = "0.11"
+clap.workspace = true
+anyhow.workspace = true
+regex.workspace = true
+Inflector.workspace = true
 
 # Dependencies for schema validation
-sea-orm = { version = "1.1", features = ["sqlx-mysql", "runtime-tokio-rustls", "macros", "with-chrono", "with-uuid"] }
-tokio = { version = "1.45", features = ["macros", "rt-multi-thread", "time"] }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-dotenvy = "0.15" 
+sea-orm.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+dotenvy.workspace = true

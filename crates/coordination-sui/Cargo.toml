@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 # Coordination trait
@@ -25,7 +26,7 @@ tracing.workspace = true
 # Serialization
 serde.workspace = true
 serde_json.workspace = true
-toml = "0.8"
+toml.workspace = true
 bcs.workspace = true
 
 # Sui SDK
@@ -34,6 +35,6 @@ sui-sdk-types.workspace = true
 
 # Async utilities
 async-trait.workspace = true
-async-stream = "0.3"
-tokio-stream = "0.1"
-futures-util = "0.3"
+async-stream.workspace = true
+tokio-stream.workspace = true
+futures-util.workspace = true

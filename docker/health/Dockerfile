@@ -45,8 +45,9 @@ COPY Cargo.lock ./
 # Copy all crates
 COPY crates/ ./crates/
 
-# Copy xtask crate (required by workspace)
+# Copy xtask and the database tools (required by workspace)
 COPY xtask/ ./xtask/
+COPY infra/tidb/ ./infra/tidb/
 
 # Build the health binary in release mode for the target architecture
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true

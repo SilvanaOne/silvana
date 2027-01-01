@@ -4,24 +4,24 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-axum = { version = "0.8", features = ["http1", "json", "query"] }
+axum = { workspace = true, features = ["http1", "json", "query"] }
 chrono.workspace = true
-prometheus = { version = "0.14", features = ["process"] }
-sysinfo = "0.35"
+prometheus = { workspace = true, features = ["process"] }
+sysinfo.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 buffer = { path = "../buffer" }
 
-
 # Logging dependencies
 tracing-subscriber.workspace = true
-tracing-appender = "0.2"
+tracing-appender.workspace = true
 
 # OpenTelemetry dependencies for BetterStack integration
-opentelemetry = { version = "0.31", features = ["trace"] }
-opentelemetry_sdk = { version = "0.31", features = ["rt-tokio", "logs", "metrics", "trace"] }
-opentelemetry-otlp = { version = "0.31", features = ["logs", "metrics", "trace", "grpc-tonic", "http-proto", "tls"] }
+opentelemetry = { workspace = true, features = ["trace"] }
+opentelemetry_sdk = { workspace = true, features = ["rt-tokio", "logs", "metrics", "trace"] }
+opentelemetry-otlp = { workspace = true, features = ["logs", "metrics", "trace", "grpc-tonic", "http-proto", "tls"] }
 tonic = { workspace = true, features = ["tls-webpki-roots"] }

@@ -7,6 +7,7 @@
 !proto
 !solidity
 !xtask
+!infra/tidb
 
 # Never in an image build, at any depth. The certificate is public and part of the program.
 **/.env*

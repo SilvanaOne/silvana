@@ -61,8 +61,9 @@ COPY crates/ ./crates/
 # Copy Solidity contract artifacts (needed by coordination-ethereum ABI generation)
 COPY solidity/ ./solidity/
 
-# Copy xtask crate (required by workspace)
+# Copy xtask and the database tools (required by workspace)
 COPY xtask/ ./xtask/
+COPY infra/tidb/ ./infra/tidb/
 
 # Build the coordinator in release mode for the target architecture
 # OpenSSL will be vendored (compiled from source) thanks to the feature in Cargo.toml

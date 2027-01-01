@@ -5,6 +5,7 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 default-run = "health"
+publish.workspace = true
 
 [[bin]]
 name = "health"
@@ -18,13 +19,13 @@ tokio.workspace = true
 tracing.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "http2", "charset", "stream"] }
+reqwest = { workspace = true, features = ["rustls-tls", "http2", "charset", "stream"] }
 base64.workspace = true
 hex.workspace = true
-sysinfo = "0.35"
-ed25519-dalek = "3"
-jsonwebtoken = "9.3"
-url = "2"
+sysinfo.workspace = true
+ed25519-dalek.workspace = true
+jsonwebtoken.workspace = true
+url.workspace = true
 thiserror.workspace = true
 once_cell.workspace = true
 rand.workspace = true
@@ -39,4 +40,3 @@ clap = { workspace = true, optional = true }
 [features]
 default = ["binary"]
 binary = ["dotenvy", "tracing-subscriber", "clap"]
-

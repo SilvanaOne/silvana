@@ -4,12 +4,13 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
-bollard = "0.19"
+bollard.workspace = true
 tokio.workspace = true
-futures-util = "0.3"
-bytes = "1"
+futures-util.workspace = true
+bytes.workspace = true
 chrono.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
@@ -19,11 +20,11 @@ serde_json.workspace = true
 rand.workspace = true
 
 [dev-dependencies]
-tempfile = "3"
+tempfile.workspace = true
 
 [features]
 default = []
 tee = ["libc"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
-libc = { version = "0.2", optional = true }
+libc = { workspace = true, optional = true }

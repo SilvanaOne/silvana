@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 silvana-coordination-trait = { path = "../coordination-trait" }
@@ -17,8 +18,8 @@ thiserror.workspace = true
 tonic.workspace = true
 base64.workspace = true
 chrono.workspace = true
-base64ct = { version = "1.6", features = ["alloc"] }
-bech32 = "0.9"
+base64ct = { workspace = true, features = ["alloc"] }
+bech32.workspace = true
 hex.workspace = true
 prost.workspace = true
 prost-types.workspace = true
@@ -32,20 +33,18 @@ sui-transaction-builder.workspace = true
 # For Move call
 bcs.workspace = true
 
-
-
 # For keypair generation
-blake2 = "0.10"
+blake2.workspace = true
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 rand.workspace = true
 tracing-subscriber.workspace = true
 # For parallel coin management
 parking_lot.workspace = true
 # For faucet requests
-reqwest.workspace = true
+reqwest = { workspace = true, default-features = true, features = ["multipart"] }
 
 [dev-dependencies]
 dotenvy.workspace = true
-rustls = { version = "0.23", default-features = false, features = ["ring"] }
-rand = "0.8"
-tracing-subscriber = "0.3"
+rustls.workspace = true
+rand.workspace = true
+tracing-subscriber.workspace = true
