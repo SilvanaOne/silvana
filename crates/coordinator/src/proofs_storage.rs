@@ -109,11 +109,11 @@ pub struct WalrusStorage {
 }
 
 impl WalrusStorage {
-    pub fn new(network: String) -> Self {
-        WalrusStorage {
-            client: WalrusClient::new(),
+    pub fn new(network: String) -> Result<Self> {
+        Ok(WalrusStorage {
+            client: WalrusClient::new()?,
             network,
-        }
+        })
     }
 }
 
@@ -747,7 +747,9 @@ impl ProofStorage {
         };
 
         // Initialize backends based on environment configuration
-        let walrus = Some(WalrusStorage::new(walrus_network));
+        let walrus = WalrusStorage::new(walrus_network)
+            .inspect_err(|e| error!("Walrus storage disabled, no HTTP client: {:#}", e))
+            .ok();
 
         // Use shared gRPC client for cache storage if SILVANA_RPC_SERVER is configured
         let cache = if std::env::var("SILVANA_RPC_SERVER").is_ok()

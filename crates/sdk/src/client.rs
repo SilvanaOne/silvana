@@ -13,8 +13,29 @@ use once_cell::sync::OnceCell;
 use parking_lot::RwLock;
 use std::env;
 use std::sync::Arc;
-use tonic::transport::Channel;
+use std::time::Duration;
+use tonic::transport::{Channel, Endpoint};
 use tracing::{debug, error, info};
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// The coordinator answers a submitted proof after up to 4 tries of 2 minutes to store it.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(600);
+/// How often a running call checks that the coordinator is still there.
+const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(30);
+
+async fn connect(
+    url: String,
+    request_timeout: Duration,
+) -> Result<CoordinatorServiceClient<Channel>> {
+    // `Endpoint::new` switches TLS on for https, `Endpoint::from_shared` does not.
+    let channel = Endpoint::new(url)?
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(request_timeout)
+        .http2_keep_alive_interval(KEEP_ALIVE_INTERVAL)
+        .connect()
+        .await?;
+    Ok(CoordinatorServiceClient::new(channel))
+}
 
 /// Global coordinator client instance
 static COORDINATOR_CLIENT: OnceCell<Arc<RwLock<CoordinatorClient>>> = OnceCell::new();
@@ -116,8 +137,7 @@ impl CoordinatorClient {
     pub async fn new(config: ClientConfig) -> Result<Self> {
         info!("Connecting to coordinator at {}...", config.coordinator_url);
 
-        let client = CoordinatorServiceClient::connect(config.coordinator_url.clone())
-            .await?;
+        let client = connect(config.coordinator_url.clone(), REQUEST_TIMEOUT).await?;
 
         info!("✓ Connected to coordinator");
 
@@ -371,4 +391,22 @@ pub async fn get_secret(name: &str) -> Result<Option<String>> {
     let client = CoordinatorClient::global().await?;
     let mut client = client.write();
     client.retrieve_secret(name).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_silent_coordinator_ends_the_call_at_the_time_limit() {
+        // The listener takes the connection and never answers.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let mut client = connect(url, Duration::from_millis(200)).await.unwrap();
+
+        let call = client.get_job(GetJobRequest::default());
+        let result = tokio::time::timeout(Duration::from_secs(10), call).await;
+
+        assert!(result.expect("no time limit").is_err());
+    }
 }

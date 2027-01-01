@@ -66,7 +66,6 @@ COPY xtask/ ./xtask/
 COPY infra/tidb/ ./infra/tidb/
 
 # Build the coordinator in release mode for the target architecture
-# OpenSSL will be vendored (compiled from source) thanks to the feature in Cargo.toml
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
 RUN if [ "$TARGETARCH" = "arm64" ]; then \
         export CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc && \

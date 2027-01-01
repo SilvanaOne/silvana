@@ -6,6 +6,17 @@ use std::time::Instant;
 use tokio::time::{Duration, sleep};
 use tracing::{debug, error, warn};
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// For one attempt. A store waits for a Sui transaction; an attempt that is cut off is repeated.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+
+fn http_client(request_timeout: Duration) -> Result<reqwest::Client> {
+    Ok(reqwest::Client::builder()
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(request_timeout)
+        .build()?)
+}
+
 /// Get the maximum number of retries for Walrus operations from env var or default
 fn get_max_retries() -> u32 {
     static MAX_RETRIES_CACHE: OnceLock<u32> = OnceLock::new();
@@ -71,18 +82,15 @@ pub struct WalrusClient {
 }
 
 impl WalrusClient {
-    pub fn new() -> Self {
-        Self {
-            config: WalrusConfig::default(),
-            client: reqwest::Client::new(),
-        }
+    pub fn new() -> Result<Self> {
+        Self::with_config(WalrusConfig::default())
     }
 
-    pub fn with_config(config: WalrusConfig) -> Self {
-        Self {
+    pub fn with_config(config: WalrusConfig) -> Result<Self> {
+        Ok(Self {
             config,
-            client: reqwest::Client::new(),
-        }
+            client: http_client(REQUEST_TIMEOUT)?,
+        })
     }
 
     pub async fn save_to_walrus(&self, params: SaveToWalrusParams) -> Result<Option<WalrusStoreResult>> {
@@ -638,12 +646,6 @@ impl WalrusClient {
     }
 }
 
-impl Default for WalrusClient {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 #[derive(Debug, Clone)]
 pub enum WalrusData {
     Blob(String),
@@ -679,4 +681,21 @@ pub struct ReadFromWalrusParams {
 #[derive(Debug, Clone)]
 pub struct GetWalrusUrlParams {
     pub blob_id: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_silent_server_ends_the_request_at_the_time_limit() {
+        // The listener takes the connection and never answers.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/v1/blobs/x", listener.local_addr().unwrap());
+        let client = http_client(Duration::from_millis(200)).unwrap();
+
+        let result = tokio::time::timeout(Duration::from_secs(10), client.get(url).send()).await;
+
+        assert!(result.expect("no time limit").unwrap_err().is_timeout());
+    }
 }

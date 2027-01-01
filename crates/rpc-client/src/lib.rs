@@ -1,7 +1,8 @@
 use anyhow::Result;
 use proto::silvana_rpc_service_client::SilvanaRpcServiceClient;
 use std::sync::Once;
-use tonic::transport::Channel;
+use std::time::Duration;
+use tonic::transport::{Channel, Endpoint};
 use tracing::{error, info};
 
 // Re-export proto types for convenience
@@ -26,7 +27,7 @@ pub mod shared;
 // Initialize rustls crypto provider once
 static INIT: Once = Once::new();
 
-pub(crate) fn init_rustls() {
+fn init_rustls() {
     INIT.call_once(|| {
         // Install the default crypto provider (aws-lc-rs) - same as integration tests
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -45,6 +46,12 @@ pub enum RpcClientError {
     Other(String),
 }
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// Messages are at most 4 MB, so this is enough on a slow line too.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+/// How often a running call checks that the server is still there.
+const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(30);
+
 /// Type alias for the gRPC client
 pub type RpcClient = SilvanaRpcServiceClient<Channel>;
 
@@ -53,6 +60,8 @@ pub type RpcClient = SilvanaRpcServiceClient<Channel>;
 pub struct RpcClientConfig {
     /// RPC server endpoint (e.g., "https://rpc-devnet.silvana.dev")
     pub endpoint: String,
+    /// The longest time for one call
+    pub request_timeout: Duration,
 }
 
 impl RpcClientConfig {
@@ -60,6 +69,7 @@ impl RpcClientConfig {
     pub fn new(endpoint: impl Into<String>) -> Self {
         Self {
             endpoint: endpoint.into(),
+            request_timeout: REQUEST_TIMEOUT,
         }
     }
 
@@ -74,7 +84,7 @@ impl RpcClientConfig {
             "https://rpc-devnet.silvana.dev".to_string()
         });
 
-        Self { endpoint }
+        Self::new(endpoint)
     }
 }
 
@@ -85,10 +95,14 @@ pub async fn create_rpc_client(config: RpcClientConfig) -> Result<RpcClient, Rpc
 
     info!("Connecting to Silvana RPC service at: {}", config.endpoint);
 
-    // Connect using the same method as integration tests
-    let client = SilvanaRpcServiceClient::connect(config.endpoint.clone())
-        .await
-        .map_err(RpcClientError::TransportError)?;
+    // `Endpoint::new` switches TLS on for https, `Endpoint::from_shared` does not.
+    let channel = Endpoint::new(config.endpoint)?
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(config.request_timeout)
+        .http2_keep_alive_interval(KEEP_ALIVE_INTERVAL)
+        .connect()
+        .await?;
+    let client = SilvanaRpcServiceClient::new(channel);
 
     info!("Successfully connected to Silvana RPC service");
 
@@ -327,5 +341,47 @@ impl SilvanaRpcClient {
 
         let response = self.inner.get_session_finished_event(request).await?;
         Ok(response.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    #[tokio::test]
+    async fn a_silent_server_ends_the_call_at_the_time_limit() {
+        // The listener takes the connection and never answers.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = RpcClientConfig::new(format!("http://{}", listener.local_addr().unwrap()));
+        config.request_timeout = Duration::from_millis(200);
+
+        let start = Instant::now();
+        let mut client = SilvanaRpcClient::new(config).await.unwrap();
+        let call = client.submit_event(Event::default());
+        let result = tokio::time::timeout(Duration::from_secs(10), call).await;
+
+        assert!(matches!(result, Ok(Err(RpcClientError::GrpcError(_)))), "{result:?}");
+        assert!(start.elapsed() >= Duration::from_millis(200));
+    }
+
+    #[tokio::test]
+    async fn an_https_address_starts_with_a_tls_handshake() {
+        use tokio::io::AsyncReadExt;
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = RpcClientConfig::new(format!("https://{}", listener.local_addr().unwrap()));
+        let client = tokio::spawn(create_rpc_client(config));
+
+        let (mut socket, _) = listener.accept().await.unwrap();
+        // 0x16 is a TLS handshake. Without TLS, the first byte is the "P" of HTTP/2.
+        assert_eq!(socket.read_u8().await.unwrap(), 0x16);
+        drop(socket);
+        assert!(client.await.unwrap().is_err());
+    }
+
+    #[test]
+    fn every_config_has_the_default_time_limit() {
+        assert_eq!(RpcClientConfig::new("http://localhost").request_timeout, REQUEST_TIMEOUT);
     }
 }

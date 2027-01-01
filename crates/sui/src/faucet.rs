@@ -5,10 +5,21 @@ use serde_json::json;
 use sui_sdk_types as sui;
 use tracing::{info, warn, debug};
 use std::env;
+use std::time::Duration;
 use crate::balance::get_total_balance_sui;
 
 /// Default faucet URL for devnet
 const DEFAULT_DEVNET_FAUCET_URL: &str = "https://faucet.devnet.sui.io/v2/gas";
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+fn http_client(request_timeout: Duration) -> Result<reqwest::Client> {
+    Ok(reqwest::Client::builder()
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(request_timeout)
+        .build()?)
+}
 
 /// Response from the devnet faucet service
 #[derive(Debug, Deserialize)]
@@ -116,7 +127,7 @@ async fn request_tokens_from_devnet(address: sui::Address) -> Result<String> {
     }];
 
     // Make the request to the faucet JSON RPC API for coins
-    let client = reqwest::Client::new();
+    let client = http_client(REQUEST_TIMEOUT)?;
     let resp = client
         .post(&url)
         .header(reqwest::header::CONTENT_TYPE, "application/json")
@@ -194,7 +205,7 @@ async fn request_tokens_from_testnet(address: sui::Address, amount: Option<f64>)
     });
 
     // Make the request to the testnet faucet API
-    let client = reqwest::Client::new();
+    let client = http_client(REQUEST_TIMEOUT)?;
     let endpoint = if url.ends_with("/fund") {
         url.clone()
     } else {
@@ -451,5 +462,22 @@ pub async fn initialize_faucet() -> Result<()> {
             warn!("⚠️ Failed to check/request faucet tokens: {}. Continuing with existing balance.", e);
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_silent_faucet_ends_the_request_at_the_time_limit() {
+        // The listener takes the connection and never answers.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/v2/gas", listener.local_addr().unwrap());
+        let client = http_client(Duration::from_millis(200)).unwrap();
+
+        let result = tokio::time::timeout(Duration::from_secs(10), client.post(url).send()).await;
+
+        assert!(result.expect("no time limit").unwrap_err().is_timeout());
     }
 }

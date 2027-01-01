@@ -16,17 +16,7 @@ pub async fn get_shared_client() -> Result<SilvanaRpcServiceClient<Channel>, cra
     }
 
     // If not initialized, create a new one
-    let config = crate::RpcClientConfig::from_env();
-    
-    // Initialize rustls crypto provider (required for HTTPS)
-    crate::init_rustls();
-    
-    info!("Creating shared gRPC client connection to: {}", config.endpoint);
-    
-    // Create the client
-    let client = SilvanaRpcServiceClient::connect(config.endpoint.clone())
-        .await
-        .map_err(crate::RpcClientError::TransportError)?;
+    let client = crate::create_rpc_client_from_env().await?;
     
     info!("Successfully created shared gRPC client connection");
     

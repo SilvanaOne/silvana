@@ -37,7 +37,6 @@ tokio-stream.workspace = true
 
 # Sui RPC SDK
 sui-rpc.workspace = true
-sui-sdk-types.workspace = true
 
 # gRPC and protobuf
 tonic.workspace = true
@@ -71,7 +70,6 @@ chrono.workspace = true
 clap.workspace = true
 dotenvy.workspace = true
 hex.workspace = true
-base64.workspace = true
 rustls.workspace = true
 
 # Cryptographic utilities
@@ -85,12 +83,6 @@ sys-info.workspace = true
 # Random number generation
 rand.workspace = true
 
-# HTTP client for faucet requests
-reqwest = { workspace = true, default-features = true, features = ["multipart"] }
-
-# OpenSSL with vendored feature for cross-compilation
-openssl = { workspace = true, features = ["vendored"] }
-
 # For parallel coin management (used by sui crate)
 parking_lot.workspace = true
 
@@ -99,7 +91,6 @@ ethereum = { path = "../ethereum" }
 avs-operator = { path = "../avs-operator" }
 
 [build-dependencies]
-tonic-build.workspace = true
 tonic-prost-build.workspace = true
 
 [dev-dependencies]

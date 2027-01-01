@@ -11,7 +11,7 @@ publish.workspace = true
 proto = { path = "../proto" }
 
 # gRPC client
-tonic = { workspace = true, features = ["tls-webpki-roots"] }
+tonic = { workspace = true, features = ["tls-aws-lc", "tls-webpki-roots"] }
 
 # TLS support for rustls crypto provider
 rustls.workspace = true

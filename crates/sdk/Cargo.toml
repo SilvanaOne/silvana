@@ -15,37 +15,21 @@ publish.workspace = true
 tonic = { workspace = true }
 tonic-prost = { workspace = true }
 prost = { workspace = true }
-prost-types = { workspace = true }
 
 # Async runtime
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
-futures = { workspace = true }
 
 # Concurrency
 once_cell.workspace = true
 parking_lot = { workspace = true }
 
 # Error handling
-anyhow.workspace = true
 thiserror.workspace = true
 
 # Logging
 tracing = { workspace = true }
 log.workspace = true
 
-# Serialization
-serde.workspace = true
-serde_json.workspace = true
-
-# Utilities
-hex = { workspace = true }
-chrono = { workspace = true }
-
 [build-dependencies]
 tonic-prost-build = { workspace = true }
 prost-build = { workspace = true }
-
-[dev-dependencies]
-# Testing
-tokio-test.workspace = true
-mockito.workspace = true

@@ -9,7 +9,6 @@ publish.workspace = true
 
 [dependencies]
 silvana-coordination-trait = { path = "../coordination-trait" }
-ethereum = { path = "../ethereum" }
 async-trait = { workspace = true }
 tokio = { workspace = true }
 anyhow = { workspace = true }
@@ -17,7 +16,6 @@ thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 hex = { workspace = true }
-chrono = { workspace = true }
 tracing = { workspace = true }
 toml.workspace = true
 
@@ -25,6 +23,3 @@ toml.workspace = true
 alloy = { workspace = true }
 async-stream.workspace = true
 futures.workspace = true
-
-[dev-dependencies]
-tokio-test.workspace = true

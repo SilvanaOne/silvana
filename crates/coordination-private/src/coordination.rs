@@ -9,7 +9,7 @@ use silvana_coordination_trait::{
 use std::collections::HashMap;
 use std::time::Duration;
 use tokio::task_local;
-use tonic::transport::{Channel, ClientTlsConfig};
+use tonic::transport::{Channel, ClientTlsConfig, Endpoint};
 use tracing::debug;
 
 use proto::silvana::state::v1::state_service_client::StateServiceClient;
@@ -17,6 +17,10 @@ use proto::silvana::state::v1::state_service_client::StateServiceClient;
 use crate::auth::CoordinatorAuth;
 use crate::config::PrivateCoordinationConfig;
 use crate::error::{PrivateCoordinationError, Result};
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// How often a running call checks that the server is still there.
+const KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(30);
 
 // Thread-local storage for current job being executed
 // Stores (app_instance_id, job_sequence)
@@ -42,10 +46,6 @@ pub struct PrivateCoordination {
     /// Chain ID
     chain_id: String,
 
-    /// Request timeout (reserved for future use)
-    #[allow(dead_code)]
-    request_timeout: Duration,
-
     /// JWT context for agent operations (cached tokens)
     jwt_context: tokio::sync::RwLock<Option<JWTContext>>,
 }
@@ -68,7 +68,13 @@ impl PrivateCoordination {
             auth.public_key()
         );
 
-        // Build gRPC channel
+        // For a stream, the request limit ends when the stream begins.
+        let endpoint = Endpoint::from_shared(config.grpc_endpoint.clone())
+            .map_err(|e| PrivateCoordinationError::Other(e.into()))?
+            .connect_timeout(CONNECT_TIMEOUT)
+            .timeout(Duration::from_secs(config.request_timeout_secs))
+            .http2_keep_alive_interval(KEEP_ALIVE_INTERVAL);
+
         let channel = if config.tls_enabled {
             let tls_config = if let Some(ca_cert_path) = &config.tls_ca_cert {
                 let ca_cert = std::fs::read(ca_cert_path)
@@ -81,17 +87,13 @@ impl PrivateCoordination {
                 ClientTlsConfig::new()
             };
 
-            Channel::from_shared(config.grpc_endpoint.clone())
-                .map_err(|e| PrivateCoordinationError::Other(e.into()))?
+            endpoint
                 .tls_config(tls_config)
                 .map_err(|e| PrivateCoordinationError::Other(e.into()))?
                 .connect()
                 .await?
         } else {
-            Channel::from_shared(config.grpc_endpoint.clone())
-                .map_err(|e| PrivateCoordinationError::Other(e.into()))?
-                .connect()
-                .await?
+            endpoint.connect().await?
         };
 
         let client = StateServiceClient::new(channel);
@@ -100,7 +102,6 @@ impl PrivateCoordination {
             client,
             auth,
             chain_id: config.chain_id,
-            request_timeout: Duration::from_secs(config.request_timeout_secs),
             jwt_context: tokio::sync::RwLock::new(None),
         })
     }
@@ -2109,5 +2110,28 @@ impl Coordination for PrivateCoordination {
         });
 
         Ok(Box::pin(stream))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_silent_server_ends_the_call_at_the_configured_limit() {
+        // The listener takes the connection and never answers.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = PrivateCoordinationConfig {
+            grpc_endpoint: format!("http://{}", listener.local_addr().unwrap()),
+            coordinator_private_key: Some(hex::encode([7u8; 32])),
+            request_timeout_secs: 1,
+            ..Default::default()
+        };
+        let layer = PrivateCoordination::new(config).await.unwrap();
+
+        let call = layer.fetch_pending_jobs("app");
+        let result = tokio::time::timeout(Duration::from_secs(10), call).await;
+
+        assert!(result.expect("no time limit").is_err());
     }
 }

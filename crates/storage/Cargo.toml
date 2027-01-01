@@ -9,15 +9,13 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-reqwest = { workspace = true, default-features = true, features = ["multipart"] }
+reqwest = { workspace = true, features = ["multipart"] }
 tokio.workspace = true
 anyhow.workspace = true
-thiserror.workspace = true
 tracing.workspace = true
 aws-config.workspace = true
 aws-sdk-s3.workspace = true
 sha2.workspace = true
-hex.workspace = true
 once_cell.workspace = true
 base64.workspace = true
 chrono.workspace = true
@@ -27,7 +25,5 @@ ignore.workspace = true
 walkdir.workspace = true
 
 [dev-dependencies]
-tokio-test.workspace = true
 dotenvy.workspace = true
-tracing-subscriber.workspace = true
 tempfile.workspace = true

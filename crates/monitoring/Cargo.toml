@@ -9,7 +9,6 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 axum = { workspace = true, features = ["http1", "json", "query"] }
-chrono.workspace = true
 prometheus = { workspace = true, features = ["process"] }
 sysinfo.workspace = true
 tokio.workspace = true
@@ -23,5 +22,6 @@ tracing-appender.workspace = true
 # OpenTelemetry dependencies for BetterStack integration
 opentelemetry = { workspace = true, features = ["trace"] }
 opentelemetry_sdk = { workspace = true, features = ["rt-tokio", "logs", "metrics", "trace"] }
-opentelemetry-otlp = { workspace = true, features = ["logs", "metrics", "trace", "grpc-tonic", "http-proto", "tls"] }
-tonic = { workspace = true, features = ["tls-webpki-roots"] }
+# The HTTP exporter has no TLS of its own: without reqwest-rustls, https fails.
+opentelemetry-otlp = { workspace = true, features = ["logs", "metrics", "trace", "grpc-tonic", "http-proto", "reqwest-rustls", "tls-aws-lc"] }
+tonic = { workspace = true, features = ["tls-aws-lc", "tls-webpki-roots"] }

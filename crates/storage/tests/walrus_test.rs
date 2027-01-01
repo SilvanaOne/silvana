@@ -6,7 +6,7 @@ use storage::walrus::*;
 #[ignore = "live: needs Walrus testnet"]
 async fn test_save_to_walrus() {
     dotenv().ok();
-    let client = WalrusClient::new();
+    let client = WalrusClient::new().unwrap();
 
     let test_message = "This is a test message for Walrus data availability";
 
@@ -36,7 +36,7 @@ async fn test_save_to_walrus() {
 #[ignore = "live: needs Walrus testnet"]
 async fn test_save_and_read_string() {
     dotenv().ok();
-    let client = WalrusClient::new();
+    let client = WalrusClient::new().unwrap();
 
     let test_message = "This is a test message for Walrus data availability";
 
@@ -83,7 +83,7 @@ async fn test_save_and_read_string() {
 #[tokio::test]
 async fn test_get_walrus_url() {
     dotenv().ok();
-    let client = WalrusClient::new();
+    let client = WalrusClient::new().unwrap();
 
     let test_blob_id = "test_blob_id_123";
 
@@ -108,7 +108,7 @@ async fn test_get_walrus_url() {
 #[test]
 fn test_empty_blob_id_error() {
     dotenv().ok();
-    let client = WalrusClient::new();
+    let client = WalrusClient::new().unwrap();
 
     let params = GetWalrusUrlParams {
         blob_id: String::new(),
@@ -157,7 +157,7 @@ fn test_config_urls() {
 #[test]
 fn test_epoch_clamping() {
     let config = WalrusConfig::default();
-    let _client = WalrusClient::with_config(config.clone());
+    let _client = WalrusClient::with_config(config.clone()).unwrap();
 
     // Test epoch clamping in save params
     let _params_low = SaveToWalrusParams {
@@ -182,7 +182,7 @@ fn test_epoch_clamping() {
 #[ignore = "live: needs Walrus testnet"]
 async fn test_save_quilt_to_walrus() {
     dotenv().ok();
-    let client = WalrusClient::new();
+    let client = WalrusClient::new().unwrap();
 
     // Create a quilt with multiple pieces of data
     let quilt_data = vec![
@@ -226,7 +226,7 @@ async fn test_save_quilt_to_walrus() {
 #[ignore = "live: needs Walrus testnet"]
 async fn test_read_quilt_piece() {
     dotenv().ok();
-    let client = WalrusClient::new();
+    let client = WalrusClient::new().unwrap();
 
     // First save a quilt
     let quilt_data = vec![

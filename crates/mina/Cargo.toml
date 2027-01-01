@@ -11,10 +11,9 @@ rand.workspace = true
 bs58.workspace = true
 sha2.workspace = true
 anyhow.workspace = true
-reqwest = { workspace = true, default-features = true, features = ["multipart"] }
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tokio.workspace = true
 tracing.workspace = true
 mina-signer.workspace = true
 mina-hasher.workspace = true

@@ -10,9 +10,6 @@ publish.workspace = true
 # RPC client
 rpc-client = { path = "../rpc-client" }
 
-# Async runtime
-tokio.workspace = true
-
 # Error handling
 anyhow.workspace = true
 thiserror.workspace = true

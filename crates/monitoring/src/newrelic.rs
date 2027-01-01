@@ -13,6 +13,7 @@ use opentelemetry_otlp::{
     LogExporter, MetricExporter, SpanExporter, WithExportConfig, WithHttpConfig,
 };
 use opentelemetry_sdk::logs::SdkLoggerProvider;
+use opentelemetry_sdk::trace::SdkTracerProvider;
 use opentelemetry_sdk::{
     Resource,
     metrics::{PeriodicReader, SdkMeterProvider},
@@ -165,6 +166,13 @@ async fn init_metrics_exporter(config: &NewRelicConfig) -> Result<()> {
 
 /// Initialize the traces exporter with HTTP/protobuf for APM
 async fn init_traces_exporter(config: &NewRelicConfig) -> Result<()> {
+    global::set_tracer_provider(build_tracer_provider(config)?);
+
+    info!("📊 New Relic traces exporter initialized for APM");
+    Ok(())
+}
+
+fn build_tracer_provider(config: &NewRelicConfig) -> Result<SdkTracerProvider> {
     // Build the OTLP HTTP trace exporter
     let mut headers = std::collections::HashMap::new();
     headers.insert("api-key".to_string(), config.api_key.clone());
@@ -203,18 +211,11 @@ async fn init_traces_exporter(config: &NewRelicConfig) -> Result<()> {
         ])
         .build();
 
-    // Create tracer provider with batch processor
-    use opentelemetry_sdk::trace::SdkTracerProvider;
-    let tracer_provider = SdkTracerProvider::builder()
-        .with_simple_exporter(trace_exporter)
+    // The batch processor sends from its own thread, so no request waits for New Relic.
+    Ok(SdkTracerProvider::builder()
+        .with_batch_exporter(trace_exporter)
         .with_resource(resource)
-        .build();
-
-    // Set global tracer provider
-    global::set_tracer_provider(tracer_provider);
-
-    info!("📊 New Relic traces exporter initialized for APM");
-    Ok(())
+        .build())
 }
 
 /// Initialize the logs exporter with HTTP/protobuf
@@ -626,4 +627,31 @@ pub async fn test_newrelic_integration() -> Result<()> {
 
     info!("🧪 New Relic integration test completed");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opentelemetry::trace::TracerProvider;
+    use tokio::io::AsyncReadExt;
+    use tokio::time::timeout;
+
+    #[tokio::test]
+    async fn the_https_exporter_starts_with_a_tls_handshake() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = NewRelicConfig {
+            endpoint: format!("https://{}", listener.local_addr().unwrap()),
+            api_key: "test".to_string(),
+            sui_address: "test".to_string(),
+        };
+        let provider = build_tracer_provider(&config).unwrap();
+        provider.tracer("test").start("test").end();
+        // The test does not wait for this thread: it repeats the export for a while.
+        std::thread::Builder::new().spawn(move || provider.force_flush()).unwrap();
+
+        let limit = Duration::from_secs(10);
+        let (mut socket, _) = timeout(limit, listener.accept()).await.unwrap().unwrap();
+        // 0x16 is a TLS handshake.
+        assert_eq!(timeout(limit, socket.read_u8()).await.unwrap().unwrap(), 0x16);
+    }
 }

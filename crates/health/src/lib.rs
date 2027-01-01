@@ -222,15 +222,15 @@ pub fn start_health_exporter(interval_secs: Option<u64>) -> Result<Option<tokio:
         url, id, config.interval_secs, token_exp, endpoints_config.len()
     );
 
+    // HTTP client for endpoint fetching
+    let http_client = Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| anyhow!("Failed to create HTTP client: {}", e))?;
+
     // Spawn the exporter task
     let handle = tokio::spawn(async move {
         let mut interval_timer = interval(Duration::from_secs(config.interval_secs));
-
-        // Create HTTP client for endpoint fetching
-        let http_client = Client::builder()
-            .timeout(Duration::from_secs(30))
-            .build()
-            .unwrap_or_else(|_| Client::new());
 
         // Skip the first tick (it fires immediately)
         interval_timer.tick().await;
