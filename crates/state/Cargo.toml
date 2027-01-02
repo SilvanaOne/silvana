@@ -30,7 +30,7 @@ chrono.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }
 
 # Authentication
-ed25519-dalek = "2.1"
+ed25519-dalek.workspace = true
 jsonwebtoken.workspace = true
 
 # Async runtime

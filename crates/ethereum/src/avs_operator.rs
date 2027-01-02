@@ -365,11 +365,13 @@ pub async fn generate_operator_signature(
 }
 
 /// Generate a random salt
-pub fn generate_random_salt() -> FixedBytes<32> {
+pub fn generate_random_salt() -> Result<FixedBytes<32>> {
+    use rand::{TryRng, rngs::SysRng};
     let mut salt = [0u8; 32];
-    use rand::RngCore;
-    rand::thread_rng().fill_bytes(&mut salt);
-    FixedBytes::from(salt)
+    SysRng
+        .try_fill_bytes(&mut salt)
+        .map_err(|e| anyhow!("Failed to generate a salt: {}", e))?;
+    Ok(FixedBytes::from(salt))
 }
 
 /// Helper function to parse an address from string

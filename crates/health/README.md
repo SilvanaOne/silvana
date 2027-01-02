@@ -178,7 +178,7 @@ pub fn start_health_exporter(interval_secs: Option<u64>)
     -> Result<tokio::task::JoinHandle<()>>
 
 // Generate Ed25519 keypair
-pub fn generate_ed25519_keypair() -> Ed25519Keypair
+pub fn generate_ed25519_keypair() -> Result<Ed25519Keypair>
 
 // Create JWT token
 pub fn create_health_jwt(
@@ -269,7 +269,7 @@ pub struct HealthClaims {
 cargo test -p health
 
 # Run specific test
-cargo test -p health test_generate_ed25519_keypair
+cargo test -p health --test tokens
 
 # Test with output
 cargo test -p health -- --nocapture
@@ -279,7 +279,7 @@ cargo test -p health -- --nocapture
 
 - `sysinfo`: System metrics collection
 - `ed25519-dalek`: Ed25519 cryptography
-- `jsonwebtoken`: JWT encoding/decoding
+- `jsonwebtoken`: reading JWTs
 - `reqwest`: HTTP client
 - `tokio`: Async runtime
 - `serde`: Serialization

@@ -1,9 +1,11 @@
+use bech32::{Bech32, Hrp};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::{TryRng, rngs::SysRng};
 use serde::Serialize;
 use std::str::FromStr;
 use sui_sdk_types as sui;
+
+const SUI_PRIVATE_KEY_PREFIX: Hrp = Hrp::parse_unchecked("suiprivkey");
 
 pub struct GeneratedKeypair {
     pub secret_key: [u8; 32],
@@ -13,9 +15,10 @@ pub struct GeneratedKeypair {
 }
 
 pub fn generate_ed25519() -> Result<GeneratedKeypair, String> {
-    let mut csprng = OsRng;
     let mut sk_bytes = [0u8; 32];
-    csprng.fill_bytes(&mut sk_bytes);
+    SysRng
+        .try_fill_bytes(&mut sk_bytes)
+        .map_err(|e| format!("Failed to generate a private key: {}", e))?;
 
     let signing_key = SigningKey::from_bytes(&sk_bytes);
     let verifying_key = signing_key.verifying_key();
@@ -30,12 +33,8 @@ pub fn generate_ed25519() -> Result<GeneratedKeypair, String> {
     let mut payload = Vec::with_capacity(33);
     payload.push(0x00);
     payload.extend_from_slice(&sk_bytes);
-    let sui_private_key = bech32::encode(
-        "suiprivkey",
-        bech32::ToBase32::to_base32(&payload),
-        bech32::Variant::Bech32,
-    )
-    .map_err(|e| format!("Failed to encode bech32 private key: {}", e))?;
+    let sui_private_key = bech32::encode::<Bech32>(SUI_PRIVATE_KEY_PREFIX, &payload)
+        .map_err(|e| format!("Failed to encode bech32 private key: {}", e))?;
 
     Ok(GeneratedKeypair {
         secret_key: sk_bytes,
@@ -95,16 +94,13 @@ pub fn bcs_serialize<T: Serialize>(payload: &T) -> Result<Vec<u8>, bcs::Error> {
 
 pub fn parse_sui_private_key(sui_private_key: &str) -> Result<[u8; 32], String> {
     // Decode the private key from bech32
-    let (hrp, data, _variant) = bech32::decode(sui_private_key)
+    let (hrp, key_bytes) = bech32::decode(sui_private_key)
         .map_err(|e| format!("Failed to decode private key: {}", e))?;
-    
-    if hrp != "suiprivkey" {
+
+    if hrp != SUI_PRIVATE_KEY_PREFIX {
         return Err("Invalid private key format".to_string());
     }
-    
-    let key_bytes: Vec<u8> = bech32::FromBase32::from_base32(&data)
-        .map_err(|e| format!("Failed to convert private key: {}", e))?;
-    
+
     // The format is [flag || 32-byte secret]
     if key_bytes.len() != 33 || key_bytes[0] != 0x00 {
         return Err("Invalid Ed25519 private key".to_string());

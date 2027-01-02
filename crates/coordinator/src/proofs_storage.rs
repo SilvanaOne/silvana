@@ -535,7 +535,7 @@ impl ProofStorageBackend for S3Storage {
         info!("Storing proof to S3 ({}/{})", self.bucket, self.network);
 
         // Generate a unique key for the proof
-        let proof_hash = format!("{:x}", sha2::Sha256::digest(proof_data.as_bytes()));
+        let proof_hash = hex::encode(sha2::Sha256::digest(proof_data.as_bytes()));
         let key = format!("{}/proofs/{}", self.network, proof_hash);
 
         // Convert metadata to tags format for S3
@@ -604,7 +604,7 @@ impl ProofStorageBackend for S3Storage {
         });
 
         let quilt_str = serde_json::to_string_pretty(&quilt_json)?;
-        let quilt_hash = format!("{:x}", sha2::Sha256::digest(quilt_str.as_bytes()));
+        let quilt_hash = hex::encode(sha2::Sha256::digest(quilt_str.as_bytes()));
         let key = format!("{}/quilts/{}", self.network, quilt_hash);
 
         // Store metadata as tags

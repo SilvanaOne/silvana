@@ -2,7 +2,7 @@
 
 use anyhow::{anyhow, Result};
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
-use jsonwebtoken::{decode, decode_header, Algorithm, DecodingKey, Validation};
+use jsonwebtoken::{dangerous::insecure_decode_claims, decode_header, Algorithm};
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -120,15 +120,10 @@ pub fn verify_jwt(token: &str) -> Result<AuthInfo> {
         return Err(anyhow!("Invalid JWT format"));
     }
 
-    // Decode the claims without verification first to get the public key
-    let mut validation = Validation::new(Algorithm::EdDSA);
-    validation.insecure_disable_signature_validation();
-    validation.validate_aud = false;  // We'll validate audience manually with better error messages
-    validation.validate_exp = false;  // We'll validate expiration manually with better error messages
-
-    let token_data = decode::<Claims>(token, &DecodingKey::from_secret(&[]), &validation)
+    // The claims name the public key, so they are read before the signature is checked.
+    // Nothing in them counts until the checks below have passed.
+    let claims: Claims = insecure_decode_claims(token)
         .map_err(|e| anyhow!("Failed to decode JWT claims: {}", e))?;
-    let claims = &token_data.claims;
 
     // Parse the public key from hex
     let public_key_bytes = hex::decode(&claims.sub)

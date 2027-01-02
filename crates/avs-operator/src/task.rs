@@ -3,17 +3,15 @@ use crate::error::{AvsOperatorError, Result};
 use ethereum::{AvsConfig, AvsContracts, AvsOperatorClient, avs_parse_address as parse_address};
 use tracing::{info, error};
 use tokio::time::{sleep, Duration};
-use rand::Rng;
 
 /// Generate a random task name for testing
 pub fn generate_random_task_name() -> String {
     let adjectives = ["Quick", "Lazy", "Sleepy", "Noisy", "Hungry"];
     let nouns = ["Fox", "Dog", "Cat", "Mouse", "Bear"];
     
-    let mut rng = rand::thread_rng();
-    let adjective = adjectives[rng.gen_range(0..adjectives.len())];
-    let noun = nouns[rng.gen_range(0..nouns.len())];
-    let number = rng.gen_range(0..1000);
+    let adjective = adjectives[fastrand::usize(..adjectives.len())];
+    let noun = nouns[fastrand::usize(..nouns.len())];
+    let number = fastrand::u32(..1000);
     
     format!("{}{}{}", adjective, noun, number)
 }

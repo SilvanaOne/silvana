@@ -108,23 +108,7 @@ pub fn load_sender_from_env_or_key(
     // Try bech32 "suiprivkey" first
     if key_part.starts_with("suiprivkey") {
         debug!("Decoding SUI_SECRET_KEY as bech32 suiprivkey");
-        let (hrp, data, _variant) = bech32::decode(&key_part)?;
-        if hrp != "suiprivkey" {
-            return Err(anyhow::anyhow!("invalid bech32 hrp"));
-        }
-        let bytes: Vec<u8> = bech32::FromBase32::from_base32(&data)?;
-        if bytes.len() != 33 {
-            return Err(anyhow::anyhow!(
-                "bech32 payload must be 33 bytes (flag || key)"
-            ));
-        }
-        if bytes[0] != 0x00 {
-            return Err(anyhow::anyhow!(
-                "unsupported key scheme flag; only ed25519 supported"
-            ));
-        }
-        let mut arr = [0u8; 32];
-        arr.copy_from_slice(&bytes[1..]);
+        let arr = crate::keypair::parse_sui_private_key(&key_part).map_err(anyhow::Error::msg)?;
 
         // Derive address from the private key
         let derived_address = derive_address_from_secret_key(&arr);

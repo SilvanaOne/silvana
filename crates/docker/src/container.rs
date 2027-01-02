@@ -185,8 +185,7 @@ impl DockerManager {
         debug!("Creating container from image: {}", config.image_name);
         
         // Generate a unique container name using timestamp in milliseconds and a random suffix
-        use rand::Rng;
-        let random_suffix: u32 = rand::thread_rng().gen_range(1000..9999);
+        let random_suffix = fastrand::u32(1000..9999);
         let container_name = format!(
             "silvana-{}-{}-{}",
             config.image_name.replace(['/', ':'], "-"),

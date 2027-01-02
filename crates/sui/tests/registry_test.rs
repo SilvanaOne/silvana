@@ -1,15 +1,15 @@
 #[cfg(test)]
 mod tests {
     use anyhow::Result;
-    use rand::Rng;
+    use rand::RngExt;
     use std::env;
     use sui::SilvanaSuiInterface;
     use tracing::info;
 
     /// Generate a random string with given prefix for testing
     fn generate_test_name(prefix: &str) -> String {
-        let random_suffix: String = rand::thread_rng()
-            .sample_iter(&rand::distributions::Alphanumeric)
+        let random_suffix: String = rand::rng()
+            .sample_iter(&rand::distr::Alphanumeric)
             .take(8)
             .map(char::from)
             .collect();

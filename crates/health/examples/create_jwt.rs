@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Step 1: Generate a new keypair (or use existing keys)
     println!("Step 1: Generating Ed25519 keypair...");
-    let keypair = generate_ed25519_keypair();
+    let keypair = generate_ed25519_keypair()?;
     println!("✅ Keypair generated");
     println!();
 

@@ -81,7 +81,7 @@ num_cpus.workspace = true
 sys-info.workspace = true
 
 # Random number generation
-rand.workspace = true
+fastrand.workspace = true
 
 # For parallel coin management (used by sui crate)
 parking_lot.workspace = true

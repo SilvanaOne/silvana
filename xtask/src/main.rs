@@ -489,7 +489,7 @@ async fn pack_examples_add() -> anyhow::Result<()> {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     hasher.update(&archive_data);
-    let hash = format!("{:x}", hasher.finalize());
+    let hash = hex::encode(hasher.finalize());
     println!("   SHA256: {}", hash);
 
     // Upload via RPC

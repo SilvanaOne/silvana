@@ -8,7 +8,8 @@ publish.workspace = true
 
 [dependencies]
 crypto-bigint.workspace = true
-sha2.workspace = true
+# SP1 programs replace this version with a faster one.
+sha2 = "0.10"
 borsh = { workspace = true, features = ["derive"] }
 
 [features]
@@ -18,4 +19,4 @@ std = []
 zkvm = []
 
 [dev-dependencies]
-rand = "0.9.2"
+rand.workspace = true

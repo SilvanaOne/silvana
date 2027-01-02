@@ -2,7 +2,6 @@ use crate::config::{Config, load_deployment_data};
 use crate::error::{AvsOperatorError, Result};
 use ethereum::{AvsConfig, AvsContracts, AvsOperatorClient, Task, avs_parse_address as parse_address};
 use tracing::{info, error};
-use rand::Rng;
 
 /// Sign and respond to a task
 pub async fn sign_and_respond_to_task(
@@ -125,9 +124,7 @@ pub async fn monitor_new_tasks_polling(config: &Config) -> Result<()> {
                                 event.task_index, event.task.name, event.task.task_created_block);
                             
                             // Check if operator should respond based on configured percentage
-                            use rand::SeedableRng;
-                            let mut rng = rand::rngs::StdRng::from_entropy();
-                            let should_respond = rng.gen_bool(config.operator_response_percentage / 100.0);
+                            let should_respond = fastrand::f64() * 100.0 < config.operator_response_percentage;
                             
                             if should_respond {
                                 info!("✅ Operator will respond to task {} ({}% chance)", 

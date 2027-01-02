@@ -404,7 +404,7 @@ fn test_serialized_witness_verification() {
 
 #[test]
 fn test_random_1000_transactions_zkvm_emulation() {
-    use rand::{Rng, SeedableRng};
+    use rand::{RngExt, SeedableRng};
     use rand::rngs::StdRng;
     use std::collections::HashMap;
     use std::time::Instant;

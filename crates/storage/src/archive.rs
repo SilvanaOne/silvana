@@ -57,7 +57,7 @@ pub async fn pack_folder_to_s3(
     // Calculate SHA256
     let mut hasher = Sha256::new();
     hasher.update(&archive_data);
-    let archive_hash = format!("{:x}", hasher.finalize());
+    let archive_hash = hex::encode(hasher.finalize());
 
     info!(
         "Created archive: size={} bytes, hash={}",

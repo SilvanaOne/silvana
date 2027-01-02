@@ -454,8 +454,7 @@ pub async fn run_docker_container_task(
     );
 
     // Add small random jitter on top to prevent exact synchronization
-    use rand::Rng;
-    let jitter_ms = rand::thread_rng().gen_range(0..proportional_delay);
+    let jitter_ms = fastrand::u64(0..proportional_delay.max(1));
     let total_delay_ms = proportional_delay + jitter_ms;
 
     debug!(

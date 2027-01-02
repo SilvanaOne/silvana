@@ -1,5 +1,5 @@
 use indexed_merkle_map::{Field, IndexedMerkleMap};
-use rand::Rng;
+use rand::RngExt;
 
 const NUMBER_OF_ITERATIONS: usize = 10;
 
@@ -307,7 +307,7 @@ fn test_various_tree_heights() {
 
 /// Generates a random IndexedMerkleMap with random key-value pairs.
 /// Similar to the TypeScript randomIndexedMap helper.
-fn random_indexed_map<R: Rng>(
+fn random_indexed_map<R: RngExt>(
     rng: &mut R,
     height: usize,
     min_entries: usize,

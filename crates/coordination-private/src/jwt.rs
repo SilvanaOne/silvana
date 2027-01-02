@@ -98,11 +98,20 @@ mod tests {
             3600,
         ).unwrap();
 
-        // JWT should have 3 parts separated by dots
-        let parts: Vec<&str> = jwt.split('.').collect();
-        assert_eq!(parts.len(), 3);
+        let (message, signature) = jwt.rsplit_once('.').unwrap();
+        let (header, claims) = message.split_once('.').unwrap();
+        let decode = |part: &str| URL_SAFE_NO_PAD.decode(part).unwrap();
+        assert_eq!(decode(header), br#"{"typ":"JWT","alg":"EdDSA"}"#);
 
-        // Should not be empty
-        assert!(!jwt.is_empty());
+        let claims: Claims = serde_json::from_slice(&decode(claims)).unwrap();
+        assert_eq!(claims.sub, public_key_hex);
+        assert_eq!(claims.exp, claims.iat + 3600);
+        assert_eq!(claims.aud, "test-service");
+        assert_eq!(claims.scope, "app_instance test_app_123");
+
+        let signature = ed25519_dalek::Signature::from_slice(&decode(signature)).unwrap();
+        verifying_key
+            .verify_strict(message.as_bytes(), &signature)
+            .unwrap();
     }
 }

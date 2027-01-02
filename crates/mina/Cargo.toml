@@ -7,7 +7,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-rand.workspace = true
+# The version whose random source mina-signer accepts.
+rand = "0.8"
 bs58.workspace = true
 sha2.workspace = true
 anyhow.workspace = true

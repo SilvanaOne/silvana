@@ -10,7 +10,7 @@
 
 use health::generate_ed25519_keypair;
 
-fn main() {
+fn main() -> anyhow::Result<()> {
     println!();
     println!("🔐 Health Metrics JWT Keypair Generator");
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
@@ -19,7 +19,7 @@ fn main() {
     println!();
 
     // Generate the keypair
-    let keypair = generate_ed25519_keypair();
+    let keypair = generate_ed25519_keypair()?;
 
     println!("✅ Keypair generated successfully!");
     println!();
@@ -57,4 +57,6 @@ fn main() {
     println!();
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     println!();
+
+    Ok(())
 }

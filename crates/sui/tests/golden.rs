@@ -2,9 +2,11 @@
 
 #[path = "../../../testing/golden.rs"]
 mod golden;
+mod key_text;
 mod pretend_sui;
 
 use golden::{Golden, TestResult};
+use key_text::key_text;
 use pretend_sui::{PretendSui, hash, id, package_id, reference};
 use serde_json::json;
 use sui::app_instance as app;
@@ -654,54 +656,6 @@ async fn objects(golden: &mut Golden, app_id: &str) -> TestResult {
     let states =
         sui::fetch::fetch_sequence_state_by_id(&id("sequence states").to_string(), 11).await?;
     golden.text("object/sequence_state", format!("{states:?}"))
-}
-
-/// Encodes a secret key as `suiprivkey1...` without the library under test.
-fn key_text(secret: &[u8; 32]) -> String {
-    const LETTERS: &[u8; 32] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-    let prefix = "suiprivkey";
-    let (mut bits, mut count, mut data) = (0u32, 0, Vec::new());
-    for byte in std::iter::once(0).chain(*secret) {
-        bits = (bits << 8 | u32::from(byte)) & 0xffff;
-        count += 8;
-        while count >= 5 {
-            count -= 5;
-            data.push((bits >> count) as u8 & 31);
-        }
-    }
-    data.push((bits << (5 - count)) as u8 & 31);
-
-    let mut input: Vec<u8> = prefix.bytes().map(|b| b >> 5).collect();
-    input.push(0);
-    input.extend(prefix.bytes().map(|b| b & 31));
-    input.extend(&data);
-    input.extend([0; 6]);
-    let mut sum = 1u32;
-    for value in input {
-        let top = sum >> 25;
-        sum = (sum & 0x1ff_ffff) << 5 ^ u32::from(value);
-        for (i, step) in [
-            0x3b6a57b2u32,
-            0x26508e6d,
-            0x1ea119fa,
-            0x3d4233dd,
-            0x2a1462b3,
-        ]
-        .iter()
-        .enumerate()
-        {
-            if top >> i & 1 == 1 {
-                sum ^= step;
-            }
-        }
-    }
-    sum ^= 1;
-    data.extend((0..6).map(|i| (sum >> (5 * (5 - i))) as u8 & 31));
-    let letters: String = data
-        .iter()
-        .map(|&value| LETTERS[usize::from(value)] as char)
-        .collect();
-    format!("{prefix}1{letters}")
 }
 
 fn keys(golden: &mut Golden, secret: &[u8; 32]) -> TestResult {

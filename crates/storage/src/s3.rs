@@ -395,7 +395,7 @@ impl S3Client {
         // Calculate SHA256 hash of the data
         let mut hasher = Sha256::new();
         hasher.update(&data);
-        let calculated_hash = format!("{:x}", hasher.finalize());
+        let calculated_hash = hex::encode(hasher.finalize());
 
         // Verify hash if provided
         if let Some(ref expected) = expected_sha256 {
@@ -578,7 +578,7 @@ impl S3Client {
         // Additional verification: check data integrity
         let mut verify_hasher = Sha256::new();
         verify_hasher.update(&result.data);
-        let verify_hash = format!("{:x}", verify_hasher.finalize());
+        let verify_hash = hex::encode(verify_hasher.finalize());
 
         if verify_hash != calculated_hash {
             return Err(anyhow!(
@@ -641,7 +641,7 @@ impl S3Client {
         // Calculate SHA256 hash
         let mut hasher = Sha256::new();
         hasher.update(&data);
-        let calculated_hash = format!("{:x}", hasher.finalize());
+        let calculated_hash = hex::encode(hasher.finalize());
 
         // Get metadata from tags
         let tagging_output = self

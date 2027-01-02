@@ -1,12 +1,10 @@
-#![allow(deprecated)]
-
 use aes_gcm::{
     Aes256Gcm, Nonce,
     aead::{Aead, KeyInit},
 };
 use anyhow::{Result, anyhow};
 use aws_sdk_kms::{Client, primitives::Blob};
-use rand::RngCore;
+use rand::{TryRng, rngs::SysRng};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 use tracing::{info, error};
@@ -86,23 +84,12 @@ impl KMS {
             .ciphertext_blob()
             .ok_or_else(|| anyhow!("No encrypted data key returned from KMS"))?;
 
-        // Use the plaintext key for AES-GCM encryption
-        let cipher = Aes256Gcm::new_from_slice(plaintext_key.as_ref())
-            .map_err(|e| anyhow!("Failed to create AES cipher: {:?}", e))?;
-
-        // Generate a random nonce
-        let mut nonce_bytes = [0u8; 12]; // 96-bit nonce for GCM
-        rand::thread_rng().fill_bytes(&mut nonce_bytes);
-        let nonce = Nonce::from_slice(&nonce_bytes);
-
-        // Encrypt the data
-        let encrypted_content = cipher.encrypt(nonce, data)
-            .map_err(|e| anyhow!("Failed to encrypt data: {:?}", e))?;
+        let (nonce, encrypted_content) = seal(plaintext_key.as_ref(), data)?;
 
         Ok(EncryptedData {
             encrypted_data_key: encrypted_data_key.as_ref().to_vec(),
             encrypted_content,
-            nonce: nonce_bytes.to_vec(),
+            nonce: nonce.to_vec(),
         })
     }
 
@@ -127,24 +114,94 @@ impl KMS {
             .plaintext()
             .ok_or_else(|| anyhow!("No plaintext key returned from KMS decrypt"))?;
 
-        // Use the plaintext key for AES-GCM decryption
-        let cipher = Aes256Gcm::new_from_slice(plaintext_key.as_ref())
-            .map_err(|e| anyhow!("Failed to create AES cipher: {}", e))?;
-
-        // Reconstruct the nonce
-        if encrypted_data.nonce.len() != 12 {
-            return Err(anyhow!(
-                "Invalid nonce length: expected 12 bytes, got {}",
-                encrypted_data.nonce.len()
-            ));
-        }
-        let nonce = Nonce::from_slice(&encrypted_data.nonce);
-
-        // Decrypt the data
-        let decrypted_data = cipher.decrypt(nonce, encrypted_data.encrypted_content.as_ref())
-            .map_err(|e| anyhow!("Failed to decrypt data: {:?}", e))?;
+        let decrypted_data = open(
+            plaintext_key.as_ref(),
+            &encrypted_data.nonce,
+            &encrypted_data.encrypted_content,
+        )?;
 
         info!("KMS: Data decrypted");
         Ok(decrypted_data)
+    }
+}
+
+/// Encrypts with AES-256-GCM and a new random nonce. Returns the nonce, and the content with its tag.
+fn seal(key: &[u8], data: &[u8]) -> Result<([u8; 12], Vec<u8>)> {
+    let cipher =
+        Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("Failed to create AES cipher: {e}"))?;
+    let mut nonce = [0u8; 12];
+    SysRng
+        .try_fill_bytes(&mut nonce)
+        .map_err(|e| anyhow!("Failed to create a nonce: {e}"))?;
+    let content = cipher
+        .encrypt(&Nonce::from(nonce), data)
+        .map_err(|e| anyhow!("Failed to encrypt data: {e}"))?;
+    Ok((nonce, content))
+}
+
+fn open(key: &[u8], nonce: &[u8], content: &[u8]) -> Result<Vec<u8>> {
+    let cipher =
+        Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("Failed to create AES cipher: {e}"))?;
+    let nonce: [u8; 12] = nonce.try_into().map_err(|_| {
+        anyhow!(
+            "Invalid nonce length: expected 12 bytes, got {}",
+            nonce.len()
+        )
+    })?;
+    cipher
+        .decrypt(&Nonce::from(nonce), content)
+        .map_err(|e| anyhow!("Failed to decrypt data: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{open, seal};
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    /// Test cases 13 and 14 of the GCM specification: what an earlier version stored must stay readable.
+    #[test]
+    fn known_contents_are_readable() -> TestResult {
+        let tag_only = hex::decode("530f8afbc74536b9a963b4f1c4cb738b")?;
+        assert_eq!(open(&[0; 32], &[0; 12], &tag_only)?, b"");
+        let content = hex::decode(concat!(
+            "cea7403d4d606b6e074ec5d3baf39d18",
+            "d0d1c8a799996bf0265b98b5d48ab919"
+        ))?;
+        assert_eq!(open(&[0; 32], &[0; 12], &content)?, [0; 16]);
+        Ok(())
+    }
+
+    #[test]
+    fn changed_contents_are_refused() -> TestResult {
+        let (key, text) = ([7; 32], b"a secret of an agent");
+        let (nonce, content) = seal(&key, text)?;
+        assert_eq!(open(&key, &nonce, &content)?, text);
+        assert_eq!(content.len(), text.len() + 16);
+
+        for place in [0, text.len(), content.len() - 1] {
+            let mut changed = content.clone();
+            changed[place] ^= 1;
+            assert!(open(&key, &nonce, &changed).is_err(), "byte {place}");
+        }
+        assert!(open(&key, &nonce, &content[1..]).is_err());
+        assert!(open(&key, &nonce, &[]).is_err());
+        assert!(open(&[8; 32], &nonce, &content).is_err());
+        assert!(open(&key, &[0; 12], &content).is_err());
+        for wrong in [&nonce[..11], &[0; 16], &[]] {
+            assert!(open(&key, wrong, &content).is_err());
+        }
+        assert!(open(&key[..16], &nonce, &content).is_err());
+        assert!(seal(&key[..31], text).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn each_encryption_has_its_own_nonce() -> TestResult {
+        let mut nonces = std::collections::HashSet::new();
+        for _ in 0..1000 {
+            assert!(nonces.insert(seal(&[7; 32], b"text")?.0));
+        }
+        Ok(())
     }
 }

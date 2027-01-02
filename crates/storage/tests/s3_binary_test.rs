@@ -15,7 +15,7 @@ async fn test_write_and_read_binary() -> Result<()> {
     // Calculate expected hash
     let mut hasher = Sha256::new();
     hasher.update(&data);
-    let expected_hash = format!("{:x}", hasher.finalize());
+    let expected_hash = hex::encode(hasher.finalize());
     
     // Test file name with timestamp to avoid conflicts
     let timestamp = chrono::Utc::now().timestamp_millis();

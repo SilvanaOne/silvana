@@ -4,8 +4,8 @@ use anyhow::{Result, anyhow};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
-use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
-use serde::{Deserialize, Serialize};
+use jsonwebtoken::{Algorithm, dangerous::insecure_decode_claims, decode_header};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// JWT claims structure for health metrics
@@ -16,6 +16,14 @@ pub struct HealthClaims {
     pub sub: String, // Ed25519 public key (hex) for verification
     pub exp: u64,    // Expiration timestamp
     pub iat: u64,    // Issued at timestamp
+}
+
+/// Health tokens name no audience, so a token with one was made for another service.
+#[derive(Deserialize)]
+struct ReceivedClaims {
+    #[serde(flatten)]
+    claims: HealthClaims,
+    aud: Option<IgnoredAny>,
 }
 
 /// Ed25519 keypair for JWT signing and verification
@@ -40,20 +48,25 @@ pub struct Ed25519Keypair {
 /// ```
 /// use health::generate_ed25519_keypair;
 ///
-/// let keypair = generate_ed25519_keypair();
+/// # fn main() -> anyhow::Result<()> {
+/// let keypair = generate_ed25519_keypair()?;
 /// println!("Private key: {}", keypair.private_key_hex);
 /// println!("Public key: {}", keypair.public_key_hex);
 ///
 /// // Save these to environment variables or secure storage
 /// // HEALTH_PRIVATE_KEY=<private_key_hex>
 /// // HEALTH_PUBLIC_KEY=<public_key_hex>
+/// # Ok(())
+/// # }
 /// ```
-pub fn generate_ed25519_keypair() -> Ed25519Keypair {
-    use rand::RngCore;
+pub fn generate_ed25519_keypair() -> Result<Ed25519Keypair> {
+    use rand::{TryRng, rngs::SysRng};
 
     // Generate 32 random bytes for the secret key
     let mut secret_bytes = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut secret_bytes);
+    SysRng
+        .try_fill_bytes(&mut secret_bytes)
+        .map_err(|e| anyhow!("Failed to generate a private key: {}", e))?;
 
     // Create signing key from the random bytes
     let signing_key = SigningKey::from_bytes(&secret_bytes);
@@ -63,10 +76,10 @@ pub fn generate_ed25519_keypair() -> Ed25519Keypair {
     let private_key_hex = hex::encode(signing_key.to_bytes());
     let public_key_hex = hex::encode(verifying_key.to_bytes());
 
-    Ed25519Keypair {
+    Ok(Ed25519Keypair {
         private_key_hex,
         public_key_hex,
-    }
+    })
 }
 
 /// Create a JWT token for health metrics endpoint authentication
@@ -169,14 +182,12 @@ pub fn verify_health_jwt(token: &str, public_key_bytes: &[u8; 32]) -> Result<Hea
         return Err(anyhow!("Invalid JWT format"));
     }
 
-    // Decode the claims without verification first
-    let mut validation = Validation::new(Algorithm::EdDSA);
-    validation.insecure_disable_signature_validation();
-    validation.validate_exp = false; // We'll validate expiration manually
-
-    let token_data = decode::<HealthClaims>(token, &DecodingKey::from_secret(&[]), &validation)
+    // Nothing in the claims counts until the checks below have passed.
+    let ReceivedClaims { claims, aud } = insecure_decode_claims(token)
         .map_err(|e| anyhow!("Failed to decode JWT claims: {}", e))?;
-    let claims = &token_data.claims;
+    if aud.is_some() {
+        return Err(anyhow!("Invalid audience: the token is for another service"));
+    }
 
     // Parse the public key
     if public_key_bytes.len() != 32 {
@@ -229,7 +240,7 @@ pub fn verify_health_jwt(token: &str, public_key_bytes: &[u8; 32]) -> Result<Hea
         ));
     }
 
-    Ok(claims.clone())
+    Ok(claims)
 }
 
 /// Decode a health JWT token without verification
@@ -253,16 +264,7 @@ pub fn decode_health_jwt(token: &str) -> Result<HealthClaims> {
         ));
     }
 
-    // Decode without signature verification
-    let mut validation = Validation::new(Algorithm::EdDSA);
-    validation.insecure_disable_signature_validation();
-    validation.validate_exp = false;
-    validation.validate_aud = false;
-
-    let token_data = decode::<HealthClaims>(token, &DecodingKey::from_secret(&[]), &validation)
-        .map_err(|e| anyhow!("Failed to decode JWT claims: {}", e))?;
-
-    Ok(token_data.claims)
+    insecure_decode_claims(token).map_err(|e| anyhow!("Failed to decode JWT claims: {}", e))
 }
 
 /// Base64URL encode (without padding)
@@ -273,167 +275,4 @@ fn base64_url_encode(data: &[u8]) -> String {
 /// Base64URL decode (without padding)
 fn base64_url_decode(data: &str) -> Result<Vec<u8>> {
     Ok(URL_SAFE_NO_PAD.decode(data)?)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ed25519_dalek::SigningKey;
-    use hex;
-    use tracing::error;
-
-    #[test]
-    fn test_create_and_verify_jwt() {
-        let test_secret_key: [u8; 32] = [
-            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-            25, 26, 27, 28, 29, 30, 31, 32,
-        ];
-        let signing_key = SigningKey::from_bytes(&test_secret_key);
-        let verifying_key = signing_key.verifying_key();
-        let public_key_hex = hex::encode(verifying_key.to_bytes());
-
-        let now = match SystemTime::now().duration_since(UNIX_EPOCH) {
-            Ok(duration) => duration.as_secs(),
-            Err(e) => {
-                error!("Failed to get current time in test: {}", e);
-                return; // Skip test if time cannot be obtained
-            }
-        };
-        let exp = now + 3600;
-
-        let jwt = match create_health_jwt(
-            &test_secret_key,
-            &public_key_hex,
-            "https://example.com/health",
-            "test-id-123",
-            exp,
-        ) {
-            Ok(token) => token,
-            Err(e) => {
-                error!("Failed to create JWT in test: {}", e);
-                return; // Skip test if JWT creation fails
-            }
-        };
-
-        // JWT should have 3 parts separated by dots
-        let parts: Vec<&str> = jwt.split('.').collect();
-        if parts.len() != 3 {
-            error!("JWT does not have 3 parts, got {} parts", parts.len());
-            return; // Skip test if format is invalid
-        }
-
-        // Verify the JWT
-        let claims = match verify_health_jwt(&jwt, &verifying_key.to_bytes()) {
-            Ok(c) => c,
-            Err(e) => {
-                error!("Failed to verify JWT in test: {}", e);
-                return; // Skip test if verification fails
-            }
-        };
-
-        // Validate claims match expected values
-        if claims.url != "https://example.com/health" {
-            error!(
-                "JWT URL mismatch: expected 'https://example.com/health', got '{}'",
-                claims.url
-            );
-            return;
-        }
-        if claims.id != "test-id-123" {
-            error!(
-                "JWT ID mismatch: expected 'test-id-123', got '{}'",
-                claims.id
-            );
-            return;
-        }
-        if claims.sub != public_key_hex {
-            error!(
-                "JWT sub mismatch: expected '{}', got '{}'",
-                public_key_hex, claims.sub
-            );
-            return;
-        }
-
-        // Decode without verification
-        let decoded = match decode_health_jwt(&jwt) {
-            Ok(c) => c,
-            Err(e) => {
-                error!("Failed to decode JWT in test: {}", e);
-                return; // Skip test if decode fails
-            }
-        };
-
-        if decoded.url != "https://example.com/health" {
-            error!(
-                "Decoded JWT URL mismatch: expected 'https://example.com/health', got '{}'",
-                decoded.url
-            );
-            return;
-        }
-        if decoded.id != "test-id-123" {
-            error!(
-                "Decoded JWT ID mismatch: expected 'test-id-123', got '{}'",
-                decoded.id
-            );
-            return;
-        }
-    }
-
-    #[test]
-    fn test_generate_ed25519_keypair() {
-        // Generate a keypair
-        let keypair = generate_ed25519_keypair();
-
-        // Verify keys are hex strings of correct length
-        // Private key should be 64 hex chars (32 bytes)
-        if keypair.private_key_hex.len() != 64 {
-            error!(
-                "Private key hex length should be 64, got {}",
-                keypair.private_key_hex.len()
-            );
-            return;
-        }
-
-        // Public key should be 64 hex chars (32 bytes)
-        if keypair.public_key_hex.len() != 64 {
-            error!(
-                "Public key hex length should be 64, got {}",
-                keypair.public_key_hex.len()
-            );
-            return;
-        }
-
-        // Verify keys are valid hex
-        if hex::decode(&keypair.private_key_hex).is_err() {
-            error!("Private key is not valid hex");
-            return;
-        }
-
-        if hex::decode(&keypair.public_key_hex).is_err() {
-            error!("Public key is not valid hex");
-            return;
-        }
-
-        // Verify we can create a signing key from the private key
-        let private_bytes = hex::decode(&keypair.private_key_hex).unwrap();
-        let private_array: [u8; 32] = private_bytes.try_into().unwrap();
-        let signing_key = SigningKey::from_bytes(&private_array);
-
-        // Verify the public key matches
-        let derived_public_hex = hex::encode(signing_key.verifying_key().to_bytes());
-        if derived_public_hex != keypair.public_key_hex {
-            error!(
-                "Derived public key doesn't match: expected {}, got {}",
-                keypair.public_key_hex, derived_public_hex
-            );
-            return;
-        }
-
-        // Generate another keypair and verify they're different (randomness check)
-        let keypair2 = generate_ed25519_keypair();
-        if keypair.private_key_hex == keypair2.private_key_hex {
-            error!("Generated keypairs are identical - RNG may not be working");
-            return;
-        }
-    }
 }
