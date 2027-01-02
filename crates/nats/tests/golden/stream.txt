@@ -1,0 +1,13 @@
+500 events = (500, 0)
+existing stream = {"allow_direct":false,"allow_msg_ttl":false,"allow_rollup_hdrs":false,"compression":"none","consumer_limits":{},"deny_delete":false,"deny_purge":false,"discard":"old","duplicate_window":120000000000,"max_age":3600000000000,"max_bytes":-1,"max_consumers":-1,"max_msg_size":-1,"max_msgs":10000,"max_msgs_per_subject":-1,"mirror_direct":false,"name":"silvana","num_replicas":1,"retention":"limits","sealed":false,"storage":"file","subjects":["silvana.rpc.v1.>"]}
+four events = (4, 0)
+message 1 = silvana.rpc.v1.Event
+message 1, content = 0a130a05666972737412033078311880d095ffbc31
+message 2 = silvana.rpc.v1.Event
+message 2, content = 6a110a01632804320ac3bcc3bcc3bcc3bcc3bc
+message 3 = silvana.rpc.v1.Event
+message 3, content = 0a0c12033078311880d095ffbc31
+messages in the stream = 504
+new stream = {"allow_direct":false,"allow_msg_ttl":false,"allow_rollup_hdrs":false,"compression":"none","consumer_limits":{},"deny_delete":false,"deny_purge":false,"discard":"old","duplicate_window":120000000000,"max_age":3600000000000,"max_bytes":-1,"max_consumers":-1,"max_msg_size":-1,"max_msgs":10000,"max_msgs_per_subject":-1,"mirror_direct":false,"name":"silvana","num_replicas":1,"retention":"limits","sealed":false,"storage":"file","subjects":["silvana.rpc.v1.>"]}
+no events = (0, 0)
+stream with other subjects = {"allow_direct":false,"allow_msg_ttl":false,"allow_rollup_hdrs":false,"compression":"none","consumer_limits":{},"deny_delete":false,"deny_purge":false,"discard":"old","duplicate_window":120000000000,"max_age":3600000000000,"max_bytes":-1,"max_consumers":-1,"max_msg_size":-1,"max_msgs":10000,"max_msgs_per_subject":-1,"mirror_direct":false,"name":"silvana","num_replicas":1,"retention":"limits","sealed":false,"storage":"file","subjects":["silvana.rpc.v1.>"]}

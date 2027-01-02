@@ -43,9 +43,6 @@ anyhow.workspace = true
 tracing.workspace = true
 serde_json.workspace = true
 
-# NATS (placeholder for future implementation)
-async-nats.workspace = true
-
 # Async utilities
 futures.workspace = true
 lazy_static.workspace = true
@@ -55,5 +52,6 @@ async-trait.workspace = true
 rustls.workspace = true
 
 [dev-dependencies]
+async-nats.workspace = true
 # Makes the tables for the database test
 proto-to-ddl = { path = "../../infra/tidb/proto-to-ddl" }

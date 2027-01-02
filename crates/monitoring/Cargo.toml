@@ -25,3 +25,6 @@ opentelemetry_sdk = { workspace = true, features = ["rt-tokio", "logs", "metrics
 # The HTTP exporter has no TLS of its own: without reqwest-rustls, https fails.
 opentelemetry-otlp = { workspace = true, features = ["logs", "metrics", "trace", "grpc-tonic", "http-proto", "reqwest-rustls", "tls-aws-lc"] }
 tonic = { workspace = true, features = ["tls-aws-lc", "tls-webpki-roots"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "time"] }

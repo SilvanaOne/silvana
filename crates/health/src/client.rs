@@ -53,7 +53,7 @@ fn get_http_client(timeout_secs: u64) -> Result<Arc<Client>> {
 /// use health::{send_health_metrics, collect_health_metrics, ExporterConfig};
 ///
 /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-/// let metrics = collect_health_metrics();
+/// let metrics = collect_health_metrics()?;
 /// let config = ExporterConfig::default();
 /// send_health_metrics("https://example.com/health", "jwt-token", &metrics, &config).await?;
 /// # Ok(())

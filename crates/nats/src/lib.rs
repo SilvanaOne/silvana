@@ -23,16 +23,20 @@ pub struct EventNatsPublisher {
 }
 
 impl EventNatsPublisher {
-    /// Create a new NATS publisher
+    /// Create a new NATS publisher for the server in `NATS_URL`
     pub async fn new() -> Result<Self> {
-        let nats_url = env::var("NATS_URL")?;
+        Self::connect(&env::var("NATS_URL")?).await
+    }
+
+    /// Create a new NATS publisher for the given server
+    pub async fn connect(nats_url: &str) -> Result<Self> {
         let stream_name = "silvana".to_string();
         let stream_prefix = format!("{}.rpc.v1.", stream_name);
         let subject = format!("{}>", stream_prefix);
 
         info!("🔄 Connecting to NATS server at: {}", nats_url);
 
-        let client = timeout(Duration::from_secs(5), async_nats::connect(&nats_url)).await??;
+        let client = timeout(Duration::from_secs(5), async_nats::connect(nats_url)).await??;
         let jetstream = async_nats::jetstream::new(client);
         info!("✅ Connected to NATS server successfully");
 

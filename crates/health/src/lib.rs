@@ -259,7 +259,13 @@ pub fn start_health_exporter(interval_secs: Option<u64>) -> Result<Option<tokio:
                     }
 
                     // Collect system metrics
-                    let mut metrics = metrics::collect_health_metrics();
+                    let mut metrics = match metrics::collect_health_metrics() {
+                        Ok(metrics) => metrics,
+                        Err(e) => {
+                            error!("Failed to collect health metrics for id={}: {}", id, e);
+                            continue;
+                        }
+                    };
                     debug!(
                         "Collected health metrics: cpu={:.2}%, memory={:.2}%, disks={}",
                         metrics.cpu.usage_percent,

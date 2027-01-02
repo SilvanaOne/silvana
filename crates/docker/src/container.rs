@@ -5,7 +5,7 @@ use bollard::container::LogOutput;
 use bollard::models::{ContainerCreateBody, HostConfig, PortBinding};
 use bollard::query_parameters::{
     CreateContainerOptions, CreateImageOptions, ImportImageOptions,
-    InspectContainerOptions, ListContainersOptions, ListImagesOptions, LogsOptions, 
+    InspectContainerOptions, InspectImageOptions, ListContainersOptions, ListImagesOptions, LogsOptions, 
     PruneContainersOptions, PruneImagesOptions, RemoveContainerOptions,
     StartContainerOptions, StopContainerOptions, WaitContainerOptions
 };
@@ -157,7 +157,7 @@ impl DockerManager {
     }
 
     async fn get_image_digest(&self, image_name: &str) -> Result<String> {
-        let image_inspect = self.docker.inspect_image(image_name).await?;
+        let image_inspect = self.docker.inspect_image(image_name, None::<InspectImageOptions>).await?;
         
         if let Some(repo_digests) = image_inspect.repo_digests {
             if let Some(first_digest) = repo_digests.first() {
@@ -570,7 +570,6 @@ impl DockerManager {
         
         let mut image_names = Vec::new();
         for img in images {
-            // In bollard 0.19, repo_tags is Vec<String>
             for tag in img.repo_tags {
                 image_names.push(tag);
             }

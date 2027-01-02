@@ -18,6 +18,12 @@ tracing.workspace = true
 serde.workspace = true
 fastrand.workspace = true
 
+[dev-dependencies]
+axum.workspace = true
+base64.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
 [features]
 default = []
 tee = ["libc"]

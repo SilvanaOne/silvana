@@ -37,6 +37,9 @@ dotenvy = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 clap = { workspace = true, optional = true }
 
+[dev-dependencies]
+time = { workspace = true, features = ["parsing"] }
+
 [features]
 default = ["binary"]
 binary = ["dotenvy", "tracing-subscriber", "clap"]

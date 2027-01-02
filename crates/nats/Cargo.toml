@@ -33,4 +33,9 @@ prost-reflect.workspace = true
 # Random number generation for retry jitter
 
 # Async utilities
-futures.workspace = true 
+futures.workspace = true
+
+[dev-dependencies]
+rustls.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["net", "test-util"] }

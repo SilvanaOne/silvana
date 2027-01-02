@@ -370,7 +370,13 @@ pub async fn send_system_metrics() {
         return;
     }
 
-    let mut system = sysinfo::System::new_all();
+    let mut system = match sysinfo::System::new_all() {
+        Ok(system) => system,
+        Err(e) => {
+            warn!("This system can't be measured: {e}");
+            return;
+        }
+    };
     system.refresh_all();
 
     // CPU metrics
@@ -392,7 +398,7 @@ pub async fn send_system_metrics() {
     // Load average (Unix-like systems only)
     #[cfg(not(target_os = "windows"))]
     {
-        let load_avg = sysinfo::System::load_average();
+        let load_avg = sysinfo::System::load_average().unwrap_or_default();
         gauge("silvana_load_average_1min", load_avg.one).await;
         gauge("silvana_load_average_5min", load_avg.five).await;
         gauge("silvana_load_average_15min", load_avg.fifteen).await;
@@ -411,7 +417,7 @@ pub async fn send_system_metrics() {
     }
 
     // Uptime
-    gauge("silvana_uptime_seconds", sysinfo::System::uptime() as f64).await;
+    gauge("silvana_uptime_seconds", sysinfo::System::uptime().unwrap_or_default() as f64).await;
 }
 
 /// Periodically send system metrics to BetterStack

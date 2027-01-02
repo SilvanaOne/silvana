@@ -67,19 +67,22 @@ pub struct DiskMetrics {
 /// Collects metrics for all available disks.
 ///
 /// # Returns
-/// HealthMetrics struct with all collected metrics
+/// HealthMetrics struct with all collected metrics, or an error on a system that can't be measured
 ///
 /// # Example
 /// ```no_run
 /// use health::collect_health_metrics;
 ///
-/// let metrics = collect_health_metrics();
+/// # fn example() -> anyhow::Result<()> {
+/// let metrics = collect_health_metrics()?;
 /// println!("CPU usage: {:.2}%", metrics.cpu.usage_percent);
 /// println!("Memory usage: {:.2}%", metrics.memory.usage_percent);
 /// println!("Number of disks: {}", metrics.disks.len());
+/// # Ok(())
+/// # }
 /// ```
-pub fn collect_health_metrics() -> HealthMetrics {
-    let mut system = System::new_all();
+pub fn collect_health_metrics() -> anyhow::Result<HealthMetrics> {
+    let mut system = System::new_all()?;
     system.refresh_all();
 
     // CPU usage (global average)
@@ -96,7 +99,7 @@ pub fn collect_health_metrics() -> HealthMetrics {
     };
 
     // Collect metrics for all disks
-    let disks = Disks::new_with_refreshed_list();
+    let disks = Disks::new_with_refreshed_list()?;
     let mut disk_metrics = Vec::new();
 
     for disk in disks.iter() {
@@ -124,7 +127,7 @@ pub fn collect_health_metrics() -> HealthMetrics {
         tracing::debug!("No disks found when collecting health metrics");
     }
 
-    HealthMetrics {
+    Ok(HealthMetrics {
         timestamp: OffsetDateTime::now_utc().format(&Rfc3339).unwrap_or_default(),
         cpu: CpuMetrics {
             usage_percent: cpu_usage,
@@ -137,59 +140,63 @@ pub fn collect_health_metrics() -> HealthMetrics {
         },
         disks: disk_metrics,
         endpoints: Vec::new(),
-    }
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tracing::error;
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
 
     #[test]
-    fn test_collect_health_metrics() {
-        let metrics = collect_health_metrics();
-
-        // Verify all fields are populated (log errors instead of asserting)
-        if metrics.timestamp.is_empty() {
-            error!("test_collect_health_metrics: timestamp is empty");
-            return;
-        }
-        if metrics.cpu.usage_percent < 0.0 {
-            error!(
-                "test_collect_health_metrics: CPU usage is negative: {}",
-                metrics.cpu.usage_percent
-            );
-            return;
-        }
-        if metrics.memory.total_bytes == 0 {
-            error!("test_collect_health_metrics: memory total_bytes is 0");
-            return;
-        }
-        if metrics.memory.usage_percent < 0.0 || metrics.memory.usage_percent > 100.0 {
-            error!(
-                "test_collect_health_metrics: memory usage_percent out of range: {}",
-                metrics.memory.usage_percent
-            );
-            return;
-        }
-
-        // Verify disks array (may be empty on some systems)
+    fn measured_values_fit_the_system() -> TestResult {
+        let metrics = collect_health_metrics()?;
+        println!("{metrics:?}");
+        OffsetDateTime::parse(&metrics.timestamp, &Rfc3339)?;
+        assert!((0.0..=100.0).contains(&metrics.cpu.usage_percent));
+        let memory = &metrics.memory;
+        assert!(memory.used_bytes > 0 && memory.used_bytes <= memory.total_bytes);
+        assert!(memory.available_bytes > 0 && memory.available_bytes <= memory.total_bytes);
+        assert!((0.0..=100.0).contains(&memory.usage_percent));
         for disk in &metrics.disks {
-            if disk.name.is_empty() {
-                error!("test_collect_health_metrics: disk name is empty");
-                return;
-            }
-            if disk.mount_point.is_empty() {
-                error!("test_collect_health_metrics: disk mount_point is empty");
-                return;
-            }
-            if disk.usage_percent < 0.0 || disk.usage_percent > 100.0 {
-                error!(
-                    "test_collect_health_metrics: disk usage_percent out of range: {}",
-                    disk.usage_percent
-                );
-                return;
-            }
+            assert!(!disk.name.is_empty() && !disk.mount_point.is_empty(), "{disk:?}");
+            assert!(disk.total_bytes > 0 && disk.used_bytes + disk.available_bytes == disk.total_bytes, "{disk:?}");
+            assert!((0.0..=100.0).contains(&disk.usage_percent), "{disk:?}");
         }
+        #[cfg(target_os = "linux")]
+        {
+            let text = std::fs::read_to_string("/proc/meminfo")?;
+            let total = text.lines().find_map(|line| line.strip_prefix("MemTotal:")).ok_or("no MemTotal")?;
+            assert_eq!(memory.total_bytes, total.trim().trim_end_matches(" kB").parse::<u64>()? * 1024);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn the_names_in_the_report_are_unchanged() -> TestResult {
+        let metrics = HealthMetrics {
+            timestamp: "2030-01-01T00:00:00Z".to_string(),
+            cpu: CpuMetrics { usage_percent: 1.5 },
+            memory: MemoryMetrics { used_bytes: 1, total_bytes: 2, available_bytes: 1, usage_percent: 50.0 },
+            disks: vec![DiskMetrics {
+                name: "d".to_string(),
+                mount_point: "/".to_string(),
+                total_bytes: 4,
+                used_bytes: 1,
+                available_bytes: 3,
+                usage_percent: 25.0,
+            }],
+            endpoints: vec![],
+        };
+        assert_eq!(
+            serde_json::to_string(&metrics)?,
+            concat!(
+                r#"{"timestamp":"2030-01-01T00:00:00Z","cpu":{"usage_percent":1.5},"#,
+                r#""memory":{"used_bytes":1,"total_bytes":2,"available_bytes":1,"usage_percent":50.0},"#,
+                r#""disks":[{"name":"d","mount_point":"/","total_bytes":4,"used_bytes":1,"available_bytes":3,"usage_percent":25.0}]}"#,
+            )
+        );
+        Ok(())
     }
 }

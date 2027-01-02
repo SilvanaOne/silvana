@@ -484,7 +484,13 @@ pub fn update_buffer_metrics(stats: &buffer::BufferStats, health: bool) {
 
 /// Collect and update system metrics using sysinfo
 pub async fn update_system_metrics() {
-    let mut system = System::new_all();
+    let mut system = match System::new_all() {
+        Ok(system) => system,
+        Err(e) => {
+            warn!("This system can't be measured: {e}");
+            return;
+        }
+    };
     system.refresh_all();
 
     // CPU usage (global average)
@@ -557,7 +563,7 @@ pub async fn update_system_metrics() {
         LOAD_AVERAGE_5MIN.get(),
         LOAD_AVERAGE_15MIN.get(),
     ) {
-        let load_avg = System::load_average();
+        let load_avg = System::load_average().unwrap_or_default();
         if load_avg.one.is_finite() && load_avg.one >= 0.0 {
             load1.set(load_avg.one);
         }
@@ -590,8 +596,8 @@ pub async fn update_system_metrics() {
         let mut total_transmitted = 0u64;
 
         // Create a separate Networks instance for network data
-        let networks = Networks::new_with_refreshed_list();
-        for (_interface_name, data) in &networks {
+        let networks = Networks::new_with_refreshed_list().ok();
+        for (_interface_name, data) in networks.iter().flatten() {
             total_received = total_received.saturating_add(data.total_received());
             total_transmitted = total_transmitted.saturating_add(data.total_transmitted());
         }
@@ -675,7 +681,7 @@ pub async fn update_system_metrics() {
 
     // System boot time (BetterStack expects boot timestamp, not uptime)
     if let Some(boot_time_gauge) = UPTIME_SECONDS.get() {
-        let uptime = System::uptime();
+        let uptime = System::uptime().unwrap_or_default();
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
