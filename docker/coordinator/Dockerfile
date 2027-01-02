@@ -61,9 +61,10 @@ COPY crates/ ./crates/
 # Copy Solidity contract artifacts (needed by coordination-ethereum ABI generation)
 COPY solidity/ ./solidity/
 
-# Copy xtask and the database tools (required by workspace)
+# Copy xtask, the database tools and the example agents (required by workspace)
 COPY xtask/ ./xtask/
 COPY infra/tidb/ ./infra/tidb/
+COPY examples/ ./examples/
 
 # Build the coordinator in release mode for the target architecture
 ENV CARGO_NET_GIT_FETCH_WITH_CLI=true

@@ -11,6 +11,7 @@ mod setup;
 mod add;
 mod agent;
 mod jwt;
+mod state;
 
 use clap::{Parser, Subcommand};
 use anyhow::Result;

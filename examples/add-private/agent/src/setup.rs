@@ -1,15 +1,13 @@
 //! Setup command - Generate Ed25519 keypair and create app instance
 
 use anyhow::{Context, Result};
-use chrono::Duration;
 use ed25519_dalek::{SigningKey, VerifyingKey};
-use log::info;
-use rand::rngs::OsRng;
-use state_proto::state_service_client::StateServiceClient;
-use state_proto::{CreateAppInstanceRequest, JwtAuth};
+use rand::{rngs::SysRng, TryRng};
 use std::env;
+use std::time::Duration;
 
 use crate::jwt::{create_claims, create_signed_jwt};
+use crate::state::{connect, proto::{CreateAppInstanceRequest, JwtAuth}};
 
 pub async fn run() -> Result<()> {
     println!("🔐 Add Private Agent Setup");
@@ -17,8 +15,11 @@ pub async fn run() -> Result<()> {
 
     // Step 1: Generate Ed25519 keypair
     println!("1. Generating Ed25519 keypair...");
-    let mut csprng = OsRng;
-    let signing_key = SigningKey::generate(&mut csprng);
+    let mut secret = [0; 32];
+    SysRng
+        .try_fill_bytes(&mut secret)
+        .context("No random numbers from the operating system")?;
+    let signing_key = SigningKey::from_bytes(&secret);
     let verifying_key: VerifyingKey = signing_key.verifying_key();
 
     let private_key_hex = hex::encode(signing_key.to_bytes());
@@ -61,8 +62,8 @@ pub async fn run() -> Result<()> {
         &public_key_hex,
         &app_instance_id,
         &aud,
-        Duration::days(365), // 1 year
-    );
+        Duration::from_secs(365 * 24 * 60 * 60), // 1 year
+    )?;
 
     let jwt = create_signed_jwt(&signing_key, &claims)?;
     println!("   ✓ JWT created (expires in 1 year)");
@@ -72,9 +73,7 @@ pub async fn run() -> Result<()> {
     println!("4. Connecting to State Service...");
     println!("   URL: {}", state_service_url);
 
-    let mut client = StateServiceClient::connect(state_service_url.clone())
-        .await
-        .context("Failed to connect to State Service")?;
+    let mut client = connect(&state_service_url).await?;
 
     println!("   ✓ Connected");
     println!();

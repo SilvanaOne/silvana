@@ -30,9 +30,8 @@ members = [
     "infra/tidb/drop_all_tables",
     "infra/tidb/drop_state_tables",
     "infra/tidb/proto-to-ddl",
-]
-exclude = [
     "examples/add-ethereum/agent",
+    "examples/add-private/agent",
 ]
 
 [workspace.package]
@@ -90,6 +89,7 @@ bytes = "1"
 crypto-bigint = "=0.5.5"
 duct = "1"
 ed25519-dalek = "3"
+env_logger = "0.11"
 fastrand = "2.3"
 futures-util = "0.3"
 Inflector = "0.11"

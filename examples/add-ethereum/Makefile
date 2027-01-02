@@ -42,7 +42,7 @@ help:
 # Running
 run:
 	@echo "🚀 Running Add Ethereum Agent..."
-	cd agent && cargo run --bin agent
+	cd agent && cargo run
 
 run-docker:
 	@echo "🐳 Running agent in Docker container..."
@@ -56,24 +56,21 @@ run-docker:
 # Building
 build-local:
 	@echo "🔨 Building Rust binary locally..."
-	cd agent && cargo build --release --bin agent
-	@echo "✅ Binary built: agent/target/release/agent"
+	cd agent && cargo build --release
+	@echo "✅ Binary built: target/release/add-ethereum-agent, in the root of the repository"
 
 build:
 	@echo "🐳 Building Add Ethereum Agent Docker image..."
 	@echo "Image: $(DOCKER_IMAGE)"
 	@echo "Platform: linux/arm64 (AWS Graviton, Apple Silicon servers)"
 	@echo "⏱️  Start time: $$(date '+%Y-%m-%d %H:%M:%S')"
-	@echo "📦 Copying proto files for build..."
-	@rm -rf agent/proto && cp -r ../../proto agent/ && \
-	trap "rm -rf agent/proto" EXIT; \
-	start_time=$$(date +%s); \
+	@start_time=$$(date +%s); \
 	DOCKER_BUILDKIT=1 docker build \
 		--platform linux/arm64 \
 		-f agent/Dockerfile \
 		-t $(DOCKER_IMAGE) \
 		--progress=plain \
-		agent && \
+		../.. && \
 	end_time=$$(date +%s); \
 	duration=$$((end_time - start_time)); \
 	echo "⏱️  End time: $$(date '+%Y-%m-%d %H:%M:%S')"; \
@@ -103,7 +100,7 @@ test:
 # Utilities
 clean:
 	@echo "🧹 Cleaning build artifacts..."
-	cd agent && cargo clean
+	cd agent && cargo clean -p add-ethereum-agent
 	@echo "✅ Clean complete"
 
 docker-shell:

@@ -2,30 +2,21 @@
 name = "add-ethereum-agent"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
+publish.workspace = true
 
 [dependencies]
-# Silvana SDK
-silvana-sdk = { git = "https://github.com/SilvanaOne/silvana", rev = "93a76e45bf1176f61aac2fad7785e0ae636b830a" }
+# In a project of your own: silvana-sdk = { git = "https://github.com/SilvanaOne/silvana", rev = "<commit>" }
+silvana-sdk = { path = "../../../crates/sdk" }
 
-# Async runtime
-tokio = { version = "1.40", features = ["full"] }
-futures = "0.3"
+anyhow.workspace = true
+env_logger.workspace = true
+log.workspace = true
+serde.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "time"] }
+toml.workspace = true
 
-# Error handling
-anyhow = "1.0"
-
-# Serialization
-serde = { version = "1.0", features = ["derive"] }
-toml = "0.8"
-
-# Logging
-env_logger = "0.11"
-log = "0.4"
-
-# Signal handling for graceful shutdown
-signal-hook = "0.3"
-signal-hook-tokio = { version = "0.3", features = ["futures-v0_3"] }
-
-[[bin]]
-name = "agent"
-path = "src/main.rs"
+[dev-dependencies]
+axum = { workspace = true, features = ["http2"] }
+prost.workspace = true
+tokio = { workspace = true, features = ["net", "process", "sync"] }

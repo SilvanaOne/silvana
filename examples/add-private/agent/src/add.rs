@@ -1,14 +1,12 @@
 //! Add command - Submit add job to Private layer
 
 use anyhow::{Context, Result};
-use chrono::Duration;
 use ed25519_dalek::SigningKey;
-use log::info;
-use state_proto::state_service_client::StateServiceClient;
-use state_proto::{JwtAuth, SubmitUserActionRequest};
 use std::env;
+use std::time::Duration;
 
 use crate::jwt::{create_claims, create_signed_jwt};
+use crate::state::{connect, proto::{JwtAuth, SubmitUserActionRequest}};
 
 pub async fn run() -> Result<()> {
     // Load .env file if exists
@@ -51,8 +49,8 @@ pub async fn run() -> Result<()> {
         &public_key_hex,
         &app_instance_id,
         &aud,
-        Duration::hours(24),
-    );
+        Duration::from_secs(24 * 60 * 60),
+    )?;
 
     let jwt = create_signed_jwt(&signing_key, &claims)?;
     println!("   ✓ JWT created");
@@ -60,9 +58,7 @@ pub async fn run() -> Result<()> {
 
     // Step 4: Connect to State Service
     println!("4. Connecting to State Service...");
-    let mut client = StateServiceClient::connect(state_service_url.clone())
-        .await
-        .context("Failed to connect to State Service")?;
+    let mut client = connect(&state_service_url).await?;
     println!("   ✓ Connected");
     println!();
 

@@ -30,7 +30,7 @@ build:
 		echo "❌ Error: DOCKER_IMAGE not set in .env"; \
 		exit 1; \
 	fi
-	cd agent && docker build -t $(DOCKER_IMAGE) .
+	docker build -f agent/Dockerfile -t $(DOCKER_IMAGE) ../..
 	@echo "✅ Docker image built: $(DOCKER_IMAGE)"
 
 push:
@@ -44,5 +44,5 @@ push:
 
 clean:
 	@echo "🧹 Cleaning build artifacts..."
-	cd agent && cargo clean
+	cd agent && cargo clean -p add-private-agent
 	@echo "✅ Clean complete"

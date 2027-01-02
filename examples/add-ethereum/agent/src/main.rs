@@ -14,6 +14,7 @@ use silvana_sdk::{agent, get_job, complete_job, fail_job};
 use log::{error, info, warn};
 use serde::Deserialize;
 use std::time::Duration;
+use tokio::signal::unix::{signal, SignalKind};
 use tokio::time::sleep;
 
 /// Agent configuration
@@ -203,26 +204,14 @@ async fn run_agent(config: AgentConfig) -> Result<()> {
     };
 
     // Setup signal handling for graceful shutdown
-    let mut signals = signal_hook_tokio::Signals::new(&[
-        signal_hook::consts::SIGINT,
-        signal_hook::consts::SIGTERM,
-    ])?;
-
-    let signal_handle = signals.handle();
-
-    // Spawn signal handler
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    let mut terminate = signal(SignalKind::terminate())?;
     let shutdown = tokio::spawn(async move {
-        use futures::StreamExt;
-        while let Some(signal) = signals.next().await {
-            match signal {
-                signal_hook::consts::SIGINT | signal_hook::consts::SIGTERM => {
-                    info!("Received shutdown signal, stopping agent...");
-                    return true;
-                }
-                _ => {}
-            }
+        tokio::select! {
+            _ = interrupt.recv() => {}
+            _ = terminate.recv() => {}
         }
-        false
+        info!("Received shutdown signal, stopping agent...");
     });
 
     info!("Agent running. Press Ctrl+C to stop.\n");
@@ -286,7 +275,7 @@ async fn run_agent(config: AgentConfig) -> Result<()> {
         }
     }
 
-    signal_handle.close();
+    shutdown.abort();
 
     // Send agent stopped message
     agent::info(&format!("Agent stopped. Processed {} job(s)", job_count))

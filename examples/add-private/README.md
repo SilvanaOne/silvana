@@ -102,7 +102,10 @@ examples/add-private/
 │   │   ├── setup.rs     # Setup command
 │   │   ├── add.rs       # Add job command
 │   │   ├── agent.rs     # Agent command
-│   │   └── jwt.rs       # JWT utilities
+│   │   ├── jwt.rs       # JWT utilities
+│   │   └── state.rs     # Client for the State Service
+│   ├── tests/           # Tests against small servers, no network needed
+│   ├── build.rs         # Generates the client from `proto/silvana/state/v1/state.proto`
 │   ├── Cargo.toml       # Dependencies
 │   ├── config.toml      # Agent configuration
 │   └── Dockerfile       # Multi-stage Docker build
@@ -198,6 +201,8 @@ docker run --rm \
 ```
 
 ## Development
+
+The agent is a part of the workspace of this repository. Building it needs `protoc`, the protobuf compiler.
 
 ### Build
 

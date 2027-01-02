@@ -8,6 +8,8 @@
 !solidity
 !xtask
 !infra/tidb
+!examples/add-ethereum/agent
+!examples/add-private/agent
 
 # Never in an image build, at any depth. The certificate is public and part of the program.
 **/.env*

@@ -1,56 +1,35 @@
-# syntax=docker/dockerfile:1
+# Built from the root of the repository, because the agent is a part of its workspace: see `make build`
+FROM rust:1.100.1-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS builder
 
-###############################
-# Stage 1: Builder
-###############################
-FROM --platform=$BUILDPLATFORM rust:1.83-bookworm AS builder
-
-# Build arguments for cross-compilation
-ARG BUILDPLATFORM
-ARG TARGETPLATFORM
-ARG TARGETARCH
-
-# Install development tools and protobuf compiler
 RUN apt-get update && \
-    apt-get install -y \
-    build-essential \
-    pkg-config \
-    protobuf-compiler \
+    apt-get install -y --no-install-recommends \
     libprotobuf-dev \
-    && rm -rf /var/lib/apt/lists/*
+    protobuf-compiler && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
 
-# Copy everything from the agent directory (including proto if copied by Makefile)
-COPY . .
+# All members of the workspace, because Cargo.lock covers all of them
+COPY Cargo.toml Cargo.lock ./
+COPY proto/ ./proto/
+COPY crates/ ./crates/
+COPY xtask/ ./xtask/
+COPY infra/tidb/ ./infra/tidb/
+COPY examples/ ./examples/
 
-# Build the agent in release mode
-RUN cargo build --release --bin agent
+RUN cargo build --release --locked -p add-private-agent
 
-###############################
-# Stage 2: Runtime
-###############################
-FROM debian:bookworm-slim
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y \
-    ca-certificates \
-    libssl3 \
-    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+COPY --from=builder /build/target/release/add-private-agent /usr/local/bin/agent
+COPY examples/add-private/agent/config.toml ./
 
-# Copy binary from builder
-COPY --from=builder /build/target/release/agent /usr/local/bin/agent
-
-# Copy configuration file
-COPY config.toml /app/config.toml
-
-# Set environment variables
 ENV RUST_LOG=info
-
-# Default entrypoint
 ENTRYPOINT ["agent"]
-
-# Run agent by default (agent command)
+# The command `agent`: work on the jobs of the coordinator.
 CMD ["agent"]

@@ -44,7 +44,7 @@ The agent **does not** interact directly with Ethereum. Instead:
 
 ## Prerequisites
 
-- Rust 1.75 or later
+- Rust (`rustup` installs the version of `rust-toolchain.toml`) and `protoc`
 - Running coordinator service (gRPC server on port 50051)
 - Deployed AddApp contract (creates jobs on-chain)
 
@@ -83,7 +83,7 @@ max_runtime_secs = 0  # 0 = run forever
 ### 3. Run the Agent
 
 ```bash
-cargo run --bin agent
+cargo run
 ```
 
 The agent will:
@@ -143,7 +143,7 @@ export MAX_RUNTIME_SECS="0"
 From the silvana repository root:
 
 ```bash
-cd examples/add-ethereum/agent
+cd examples/add-ethereum
 make build  # Builds docker.io/dfstio/add-ethereum-devnet:latest
 ```
 
@@ -317,13 +317,13 @@ Set the log level with the `RUST_LOG` environment variable:
 
 ```bash
 # Info level (default)
-RUST_LOG=info cargo run --bin agent
+RUST_LOG=info cargo run
 
 # Debug level (verbose)
-RUST_LOG=debug cargo run --bin agent
+RUST_LOG=debug cargo run
 
 # Trace level (very verbose)
-RUST_LOG=trace cargo run --bin agent
+RUST_LOG=trace cargo run
 ```
 
 ## Comparison with TypeScript Agent
