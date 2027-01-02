@@ -1,7 +1,6 @@
 //! Stress tests for IndexedMerkleMap covering edge cases and limits
 
 use indexed_merkle_map::{Field, Hash, IndexedMerkleMap, IndexedMerkleMapError, MembershipProof, MerkleProof, Leaf};
-use crypto_bigint::U256;
 
 // ============= Maximum Tree Capacity Tests =============
 
@@ -237,10 +236,9 @@ fn test_proof_with_all_zero_siblings() {
 fn test_field_max_value() {
     let mut map = IndexedMerkleMap::new(10);
     
-    // Test with maximum U256 value
-    let max_u256 = U256::MAX;
-    let max_key = Field::from_u256(max_u256);
-    let max_value = Field::from_u256(max_u256);
+    // Test with the largest key and value
+    let max_key = Field::from_bytes([0xFF; 32]);
+    let max_value = Field::from_bytes([0xFF; 32]);
     
     // Should be able to insert max values
     assert!(map.insert(max_key, max_value).is_ok());
@@ -259,14 +257,13 @@ fn test_field_ordering_with_large_values() {
     let mut map = IndexedMerkleMap::new(10);
     
     // Create fields with values that test the full range
-    // Note: U256::from_be_slice(&[0xFF; 32]) == U256::MAX, so we'll use a different value
     let fields = vec![
-        Field::from_u256(U256::from_u64(0)),
-        Field::from_u256(U256::from_u64(1)),
-        Field::from_u256(U256::from_u64(u64::MAX)),
-        Field::from_u256(U256::from_u128(u128::MAX)),
-        Field::from_u256(U256::from_be_slice(&[0xFE; 32])), // Near max value (not quite max)
-        Field::from_u256(U256::MAX),
+        Field::from_u64(0),
+        Field::from_u64(1),
+        Field::from_u64(u64::MAX),
+        Field::from_u128(u128::MAX),
+        Field::from_bytes([0xFE; 32]), // Near max value (not quite max)
+        Field::from_bytes([0xFF; 32]),
     ];
     
     // Insert in random order (skip zero which already exists)
@@ -311,8 +308,8 @@ fn test_field_arithmetic_consistency() {
         assert_eq!(retrieved, value);
         
         // Verify the internal representation
-        let u256_val = retrieved.to_u256();
-        assert_eq!(u256_val, U256::from_u32(val));
+        assert!(retrieved.as_bytes().starts_with(&[0; 28]));
+        assert!(retrieved.as_bytes().ends_with(&val.to_be_bytes()));
     }
 }
 
@@ -322,12 +319,12 @@ fn test_hash_collision_resistance() {
     
     // Insert keys that might produce similar hashes
     let keys = vec![
-        Field::from_u256(U256::from_u64(0x0000_0000_0000_0001)),
-        Field::from_u256(U256::from_u64(0x0000_0000_0000_0100)),
-        Field::from_u256(U256::from_u64(0x0000_0000_0001_0000)),
-        Field::from_u256(U256::from_u64(0x0000_0001_0000_0000)),
-        Field::from_u256(U256::from_u64(0x0001_0000_0000_0000)),
-        Field::from_u256(U256::from_u64(0x0100_0000_0000_0000)),
+        Field::from_u64(0x0000_0000_0000_0001),
+        Field::from_u64(0x0000_0000_0000_0100),
+        Field::from_u64(0x0000_0000_0001_0000),
+        Field::from_u64(0x0000_0001_0000_0000),
+        Field::from_u64(0x0001_0000_0000_0000),
+        Field::from_u64(0x0100_0000_0000_0000),
     ];
     
     let mut roots = Vec::new();
@@ -358,9 +355,8 @@ fn test_proof_verification_with_overflow_values() {
                        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00];
-    let large_val = U256::from_be_slice(&large_bytes);
-    let key = Field::from_u256(large_val);
-    let value = Field::from_u256(U256::from_u128(u128::MAX));
+    let key = Field::from_bytes(large_bytes);
+    let value = Field::from_u128(u128::MAX);
     
     map.insert(key, value).unwrap();
     
@@ -376,7 +372,7 @@ fn test_proof_verification_with_overflow_values() {
                        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x01];
-    let wrong_key = Field::from_u256(U256::from_be_slice(&wrong_bytes));
+    let wrong_key = Field::from_bytes(wrong_bytes);
     assert!(!IndexedMerkleMap::verify_membership_proof(&root, &proof, &wrong_key, &value, map.length()));
 }
 
@@ -386,14 +382,14 @@ fn test_boundary_values_in_tree() {
     
     // Test boundary values
     let boundaries = vec![
-        Field::from_u256(U256::from_u64(0)),  // Already in tree as zero leaf
-        Field::from_u256(U256::from_u64(1)),  // Smallest non-zero
-        Field::from_u256(U256::from_u128(u128::MAX)), // 2^128 - 1 (max u128)
-        Field::from_u256(U256::from_be_slice(&[0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+        Field::from_u64(0),  // Already in tree as zero leaf
+        Field::from_u64(1),  // Smallest non-zero
+        Field::from_u128(u128::MAX), // 2^128 - 1 (max u128)
+        Field::from_bytes([0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                                               0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                                               0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-                                              0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF])), // 2^255 - 1
-        Field::from_u256(U256::MAX), // Maximum possible
+                                              0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]), // 2^255 - 1
+        Field::from_bytes([0xFF; 32]), // Maximum possible
     ];
     
     for (i, &boundary) in boundaries.iter().enumerate() {

@@ -259,13 +259,11 @@ fn test_corrupted_data_deserialization() {
 
 #[test]
 fn test_map_with_max_field_values() {
-    use crypto_bigint::U256;
-
     let mut map = IndexedMerkleMap::new(10);
 
     // Insert with large field values
-    let max_key = Field::from_u256(U256::MAX);
-    let max_value = Field::from_u256(U256::from_u128(u128::MAX));
+    let max_key = Field::from_bytes([0xFF; 32]);
+    let max_value = Field::from_u128(u128::MAX);
 
     map.insert(max_key, max_value).unwrap();
 

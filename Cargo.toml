@@ -86,7 +86,6 @@ blake2 = "0.11"
 bollard = "0.22"
 borsh = "1.5"
 bytes = "1"
-crypto-bigint = "=0.5.5"
 duct = "1"
 ed25519-dalek = "3"
 env_logger = "0.11"
@@ -124,9 +123,9 @@ sui-crypto = { git = "https://github.com/MystenLabs/sui-rust-sdk.git", rev = "fb
 sui-transaction-builder = { git = "https://github.com/MystenLabs/sui-rust-sdk.git", rev = "fb62af78b30f5dc64eeaec0094ab95b5ce5b7ce2" }
 
 # Mina git dependencies
-mina-hasher = { git = "https://github.com/o1-labs/proof-systems", rev = "a26da0ef12514a9559bb3e111bbbe61a769a8960" }
-mina-signer = { git = "https://github.com/o1-labs/proof-systems", rev = "a26da0ef12514a9559bb3e111bbbe61a769a8960" }
-o1-utils = { git = "https://github.com/o1-labs/proof-systems", rev = "a26da0ef12514a9559bb3e111bbbe61a769a8960" }
+mina-hasher = { git = "https://github.com/o1-labs/proof-systems", rev = "36a8b510cd34b9bd350e04989c87280f99e21e37" }
+mina-signer = { git = "https://github.com/o1-labs/proof-systems", rev = "36a8b510cd34b9bd350e04989c87280f99e21e37" }
+o1-utils = { git = "https://github.com/o1-labs/proof-systems", rev = "36a8b510cd34b9bd350e04989c87280f99e21e37" }
 
 # Archive and compression dependencies
 tar = "0.4"

@@ -4,7 +4,6 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 use borsh::{BorshDeserialize, BorshSerialize};
-use crypto_bigint::{Encoding, U256};
 use sha2::{Digest, Sha256};
 use core::fmt;
 
@@ -90,10 +89,6 @@ impl Hash {
     pub fn to_bytes(&self) -> [u8; 32] {
         self.0
     }
-
-    pub fn to_u256(&self) -> U256 {
-        U256::from_be_bytes(self.0)
-    }
 }
 
 /// SHA256 hash function
@@ -114,7 +109,7 @@ pub fn hash_pair(left: &Hash, right: &Hash) -> Hash {
     sha256_hash(&data)
 }
 
-/// Wrapper for U256 to implement serialization traits
+/// A number of 32 bytes, the most significant byte first: the order of the bytes is the order of the numbers
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Field([u8; 32]);
 
@@ -123,16 +118,20 @@ impl Field {
         Field([0u8; 32])
     }
 
-    pub fn from_u256(val: U256) -> Self {
-        Field(val.to_be_bytes())
-    }
-
-    pub fn to_u256(&self) -> U256 {
-        U256::from_be_bytes(self.0)
-    }
-
     pub fn from_u32(val: u32) -> Self {
-        Self::from_u256(U256::from_u32(val))
+        Self::from_u128(val.into())
+    }
+
+    pub fn from_u64(val: u64) -> Self {
+        Self::from_u128(val.into())
+    }
+
+    pub fn from_u128(val: u128) -> Self {
+        let mut bytes = [0u8; 32];
+        for (byte, value) in bytes.iter_mut().rev().zip(val.to_le_bytes()) {
+            *byte = value;
+        }
+        Field(bytes)
     }
 
     /// Create a Field from a byte array
@@ -158,6 +157,13 @@ impl Field {
     /// Get the inner byte array
     pub fn to_bytes(&self) -> [u8; 32] {
         self.0
+    }
+}
+
+/// The number in hexadecimal, always with 64 digits
+impl fmt::Display for Field {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.iter().try_for_each(|byte| write!(f, "{byte:02X}"))
     }
 }
 

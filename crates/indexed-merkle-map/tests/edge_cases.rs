@@ -1,4 +1,3 @@
-use crypto_bigint::U256;
 use indexed_merkle_map::{Field, IndexedMerkleMap, IndexedMerkleMapError};
 
 #[test]
@@ -21,9 +20,8 @@ fn test_zero_key_value() {
 fn test_max_value_key() {
     let mut map = IndexedMerkleMap::new(10);
     
-    // Test with maximum U256 value
-    let max_u256 = U256::MAX;
-    let max_key = Field::from_u256(max_u256);
+    // Test with the largest key
+    let max_key = Field::from_bytes([0xFF; 32]);
     let value = Field::from_u32(100);
     
     // Should be able to insert max value
@@ -43,7 +41,7 @@ fn test_boundary_values() {
     let keys = vec![
         Field::from_u32(1),          // Smallest non-zero
         Field::from_u32(u32::MAX),    // Max u32
-        Field::from_u256(U256::from_u64(u64::MAX)), // Max u64
+        Field::from_u64(u64::MAX), // Max u64
     ];
     
     for (i, key) in keys.iter().enumerate() {
@@ -89,7 +87,7 @@ fn test_sparse_keys() {
     let keys = vec![
         Field::from_u32(1),
         Field::from_u32(1000000),
-        Field::from_u256(U256::from_u128(u128::MAX / 2)),
+        Field::from_u128(u128::MAX / 2),
     ];
     
     for (i, key) in keys.iter().enumerate() {

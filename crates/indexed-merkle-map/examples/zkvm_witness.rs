@@ -29,7 +29,7 @@ fn main() {
     
     for (key, value) in &initial_entries {
         map.insert(*key, *value).unwrap();
-        println!("  Inserted key={}, value={}", key.to_u256(), value.to_u256());
+        println!("  Inserted key={}, value={}", key, value);
     }
     
     println!("\nInitial root: {:?}", map.root());
@@ -62,8 +62,8 @@ fn main() {
         .expect("Update witness generation failed");
     
     println!("  ✓ Generated witness for updating key=20 to value=999");
-    println!("  Old value: {}", update_witness.old_value.to_u256());
-    println!("  New value: {}", update_witness.new_value.to_u256());
+    println!("  Old value: {}", update_witness.old_value);
+    println!("  New value: {}", update_witness.new_value);
     println!("  Old root: {:?}", update_witness.old_root);
     println!("  New root: {:?}", update_witness.new_root);
     
@@ -101,8 +101,8 @@ fn main() {
         Ok(()) => {
             println!("  ✓ Update verified successfully!");
             println!("    Confirmed: key=20 updated from {} to {}", 
-                zkvm_update_witness.old_value.to_u256(),
-                zkvm_update_witness.new_value.to_u256());
+                zkvm_update_witness.old_value,
+                zkvm_update_witness.new_value);
             println!("    Old root: {:?}", zkvm_update_witness.old_root);
             println!("    New root: {:?}", zkvm_update_witness.new_root);
         }

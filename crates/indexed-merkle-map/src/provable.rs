@@ -51,6 +51,24 @@ impl ProvableIndexedMerkleMap {
         current
     }
 
+    /// Root of the tree if the slot of the proof is empty
+    /// An empty part of the tree is stored as zero, not as the hash of two zeros
+    fn compute_root_of_empty_slot(proof: &MerkleProof) -> Hash {
+        let mut current = Hash::zero();
+
+        for (sibling, is_right) in proof.siblings.iter().zip(&proof.path_indices) {
+            if current != Hash::zero() || *sibling != Hash::zero() {
+                current = if *is_right {
+                    hash_pair(sibling, &current)
+                } else {
+                    hash_pair(&current, sibling)
+                };
+            }
+        }
+
+        current
+    }
+
     /// Verify a membership proof
     /// The root should be the combined hash of internal_root and length
     /// Note: We can't validate proof size without knowing the tree's configured height
@@ -220,6 +238,17 @@ impl ProvableIndexedMerkleMap {
             return Err(IndexedMerkleMapError::InvalidLeafIndex);
         }
         
+        // All paths must have the height of the tree
+        let height = witness.non_membership_proof.merkle_proof.siblings.len();
+        if height > 32 {
+            return Err(IndexedMerkleMapError::InvalidSiblingPath);
+        }
+        for path in [&witness.low_leaf_proof_before, &witness.new_leaf_proof_after] {
+            if path.siblings.len() != height || path.path_indices.len() != height {
+                return Err(IndexedMerkleMapError::InvalidSiblingPath);
+            }
+        }
+        
         // === CONSTRAINT 2: Verify path-index consistency ===
         // Ensure the Merkle proof paths correspond to the claimed indices
         let low_idx = Self::path_indices_to_index(&witness.low_leaf_proof_before.path_indices);
@@ -283,12 +312,18 @@ impl ProvableIndexedMerkleMap {
         
         // === CONSTRAINT 8: Verify final root computation ===
         // Step 1: Apply low leaf update
-        let _low_leaf_updated_root = Self::compute_root(
+        let low_leaf_updated_root = Self::compute_root(
             witness.updated_low_leaf.hash(),
             &witness.low_leaf_proof_before
         );
         
-        // Step 2: Apply new leaf insertion using the proof AFTER low leaf update
+        // Step 2: The slot of the new leaf must be empty in this tree
+        // This ties the proof of the new leaf to the old root, so no other leaf can change
+        if Self::compute_root_of_empty_slot(&witness.new_leaf_proof_after) != low_leaf_updated_root {
+            return Err(IndexedMerkleMapError::ProofVerificationFailed);
+        }
+        
+        // Step 3: Apply new leaf insertion using the proof AFTER low leaf update
         // This proof accounts for any overlapping paths
         let new_leaf_root = Self::compute_root(
             witness.new_leaf.hash(),

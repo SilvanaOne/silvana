@@ -148,9 +148,7 @@ fn test_zero_field_serialization() {
 
 #[test]
 fn test_max_field_serialization() {
-    use crypto_bigint::U256;
-    
-    let max = Field::from_u256(U256::MAX);
+    let max = Field::from_bytes([0xFF; 32]);
     
     // Serialize
     let serialized = borsh::to_vec(&max).unwrap();
@@ -484,18 +482,16 @@ fn test_empty_tree_witness_serialization() {
 
 #[test]
 fn test_max_values_witness_serialization() {
-    use crypto_bigint::U256;
-    
     let mut map = IndexedMerkleMap::new(10);
     
     // Use maximum field values
-    let max_key = Field::from_u256(U256::MAX);
-    let max_value = Field::from_u256(U256::from_u128(u128::MAX));
+    let max_key = Field::from_bytes([0xFF; 32]);
+    let max_value = Field::from_u128(u128::MAX);
     
     map.insert(max_key, max_value).unwrap();
     
     // Generate update witness with max values
-    let new_max_value = Field::from_u256(U256::from_u64(u64::MAX));
+    let new_max_value = Field::from_u64(u64::MAX);
     let witness = map.update_and_generate_witness(max_key, new_max_value, true)
         .unwrap()
         .expect("Witness generation should succeed");

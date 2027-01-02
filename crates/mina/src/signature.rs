@@ -1,5 +1,5 @@
 use mina_hasher::{Hashable, ROInput};
-use mina_signer::{BaseField, Keypair, NetworkId, PubKey, ScalarField, Signature, Signer};
+use mina_signer::{BaseField, Keypair, NetworkId, NonceMode, PubKey, ScalarField, Signature, Signer};
 use o1_utils::field_helpers::FieldHelpers;
 use sha2::Digest;
 
@@ -31,7 +31,7 @@ impl Hashable for FieldsInput {
 
 /// Create a signature over an array of BaseField elements using the kimchi signer.
 ///
-/// - Signs with kimchi domain and OCaml/TS-compatible nonce (packed = true)
+/// - Signs with kimchi domain and the nonce of o1js (`NonceMode::Chunked`)
 /// - Uses TESTNET domain by default
 pub fn create_signature(kp: &Keypair, fields: &[BaseField]) -> mina_signer::Signature {
     let input = FieldsInput {
@@ -39,7 +39,7 @@ pub fn create_signature(kp: &Keypair, fields: &[BaseField]) -> mina_signer::Sign
     };
 
     let mut ctx = mina_signer::create_kimchi::<FieldsInput>(NetworkId::TESTNET);
-    let sig = ctx.sign(kp, &input, true);
+    let sig = ctx.sign(kp, &input, NonceMode::Chunked);
 
     sig
 }
@@ -106,7 +106,7 @@ pub fn signature_to_strings(sig: &mina_signer::Signature) -> SignatureStrings {
 }
 
 /// Verify a base58 signature for an arbitrary array of fields on TESTNET.
-/// Uses kimchi signer and packed=true nonce derivation.
+/// Uses the kimchi signer.
 pub fn verify_signature(signature_b58: &str, address: &str, fields: &[BaseField]) -> bool {
     let Some(sig) = signature_from_base58(signature_b58) else {
         return false;

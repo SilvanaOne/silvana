@@ -57,7 +57,7 @@ assert!(IndexedMerkleMap::verify_non_membership_proof(&root, &non_proof, &non_ex
 
 This library is optimized for use in SP1 zkVM with:
 
-- Patched `crypto-bigint` and `sha2` dependencies for better performance
+- A patched `sha2` dependency for better performance
 - Static methods for updating/inserting using only proofs (no full map needed)
 
 For efficient zkVM usage, the library provides static methods that work with proofs only:

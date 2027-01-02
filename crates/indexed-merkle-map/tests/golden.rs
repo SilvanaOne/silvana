@@ -26,6 +26,20 @@ fn values_of_the_map_are_unchanged() -> TestResult {
             Field::from_u32(number).as_bytes(),
         )?;
     }
+    for number in [0u64, 1, 1 << 32, u64::MAX] {
+        golden.bytes(
+            format!("field/from_u64/{number}"),
+            Field::from_u64(number).as_bytes(),
+        )?;
+    }
+    for number in [0u128, 1, 1 << 64, u128::MAX] {
+        golden.bytes(
+            format!("field/from_u128/{number}"),
+            Field::from_u128(number).as_bytes(),
+        )?;
+    }
+    golden.text("field/text/small", Field::from_u32(2748))?;
+    golden.text("field/text/large", field("text"))?;
     let leaf = Leaf::new(
         Field::from_u32(100),
         field("value"),

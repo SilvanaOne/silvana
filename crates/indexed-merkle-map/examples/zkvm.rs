@@ -57,7 +57,7 @@ fn main() {
             println!("  Old root matches: {:?}", zkvm_witness.old_root);
             println!("  New root verified: {:?}", zkvm_witness.new_root);
             println!("  Key {} inserted at index {}", 
-                zkvm_witness.key.to_u256(), 
+                zkvm_witness.key, 
                 zkvm_witness.new_leaf_index
             );
         }
@@ -94,8 +94,8 @@ fn main() {
             println!("  Old root matches: {:?}", zkvm_update_witness.old_root);
             println!("  New root verified: {:?}", zkvm_update_witness.new_root);
             println!("  Value updated from {} to {}", 
-                zkvm_update_witness.old_value.to_u256(),
-                zkvm_update_witness.new_value.to_u256()
+                zkvm_update_witness.old_value,
+                zkvm_update_witness.new_value
             );
         }
         Err(e) => {

@@ -14,7 +14,7 @@ pub fn generate_mina_keypair() -> Result<GeneratedKeypair> {
         .map_err(|e| anyhow::anyhow!("Failed to generate random keypair: {:?}", e))?;
     
     // Get the private key in base58 format
-    let private_key = keypair.secret.to_base58();
+    let private_key = keypair.secret_key().to_base58();
     
     // Get the public key address (Mina address)
     let public_key = keypair.public.into_address();
@@ -30,7 +30,7 @@ pub fn keypair_from_private_key(private_key_b58: &str) -> Result<Keypair> {
     let sec_key = SecKey::from_base58(private_key_b58)
         .map_err(|e| anyhow::anyhow!("Invalid base58 private key: {:?}", e))?;
     
-    Keypair::from_secret_key(sec_key)
+    Keypair::try_from(sec_key)
         .map_err(|e| anyhow::anyhow!("Failed to create keypair: {:?}", e))
 }
 

@@ -7,8 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-crypto-bigint.workspace = true
-# SP1 programs replace this version with a faster one.
+# SP1 programs replace this version with a faster one. The one for 0.11 needs SP1 6.
 sha2 = "0.10"
 borsh = { workspace = true, features = ["derive"] }
 

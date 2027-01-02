@@ -1,4 +1,4 @@
-use indexed_merkle_map::{Field, Hash, IndexedMerkleMap, Leaf, MembershipProof, MerkleProof};
+use indexed_merkle_map::{Field, Hash, IndexedMerkleMap, Leaf, MembershipProof, MerkleProof, NonMembershipProof};
 
 #[test]
 fn test_valid_membership_proof() {
@@ -521,4 +521,27 @@ fn test_empty_proof_rejected() {
         &value,
         map.length()
     ));
+}
+
+#[test]
+fn test_key_in_the_map_is_never_proven_missing() {
+    let mut map = IndexedMerkleMap::new(10);
+    for key in [10, 20, 30] {
+        map.insert(Field::from_u32(key), Field::from_u32(key * 10)).unwrap();
+    }
+    let refused = |proof: &MembershipProof, key: u32| {
+        // The real leaf with its real path, used as if `key` came after it.
+        let forged = NonMembershipProof { low_leaf: proof.leaf.clone(), merkle_proof: proof.merkle_proof.clone() };
+        !IndexedMerkleMap::verify_non_membership_proof(&map.root(), &forged, &Field::from_u32(key), map.length())
+    };
+
+    let leaves = [0, 10, 20, 30].map(|key| map.get_membership_proof(&Field::from_u32(key)).unwrap());
+    for key in [0, 10, 20, 30] {
+        assert!(map.get_non_membership_proof(&Field::from_u32(key)).is_none());
+        assert!(leaves.iter().all(|leaf| refused(leaf, key)), "key {key}");
+    }
+    // A key that is missing is proven by exactly one leaf.
+    for key in [5, 15, 25, 35] {
+        assert_eq!(leaves.iter().filter(|leaf| !refused(leaf, key)).count(), 1, "key {key}");
+    }
 }
