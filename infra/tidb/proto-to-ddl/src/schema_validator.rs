@@ -125,7 +125,7 @@ impl SchemaValidator {
             vec![self.database_name.clone().into()],
         );
 
-        let result = self.connection.query_all(stmt).await?;
+        let result = self.connection.query_all_raw(stmt).await?;
         let tables: Vec<String> = result
             .into_iter()
             .map(|row| row.try_get::<String>("", "TABLE_NAME").unwrap())
@@ -167,7 +167,7 @@ impl SchemaValidator {
             vec![self.database_name.clone().into(), table_name.into()],
         );
 
-        let result = self.connection.query_all(stmt).await?;
+        let result = self.connection.query_all_raw(stmt).await?;
         let columns: Vec<ColumnInfo> = result
             .into_iter()
             .map(|row| {
@@ -210,7 +210,7 @@ impl SchemaValidator {
             vec![self.database_name.clone().into(), table_name.into()],
         );
 
-        let result = self.connection.query_all(stmt).await?;
+        let result = self.connection.query_all_raw(stmt).await?;
         let indexes: Vec<IndexInfo> = result
             .into_iter()
             .map(|row| {

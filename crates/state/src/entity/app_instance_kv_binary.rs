@@ -13,8 +13,8 @@ pub struct Model {
     #[sea_orm(column_type = "Blob")]
     pub value: Vec<u8>,
     pub value_da: Option<String>,  // S3 reference for large values
-    pub created_at: DateTimeUtc,
-    pub updated_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
+    pub updated_at: TimeDateTimeWithTimeZone,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

@@ -136,10 +136,10 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
         let stmt = Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::MySql,
             query,
-            vec![Value::String(Some(Box::new(app_instance_id.to_string())))],
+            vec![Value::String(Some(app_instance_id.to_string()))],
         );
 
-        if let Ok(results) = conn.query_all(stmt).await {
+        if let Ok(results) = conn.query_all_raw(stmt).await {
             println!("Found {} job_created_event records for this app instance", results.len());
             for row in results {
                 if let (Ok(seq), Ok(app_id), Ok(ts)) = (
@@ -158,10 +158,10 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
         let stmt2 = Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::MySql,
             query2,
-            vec![Value::String(Some(Box::new(app_instance_id.to_string())))],
+            vec![Value::String(Some(app_instance_id.to_string()))],
         );
 
-        if let Ok(results) = conn.query_all(stmt2).await {
+        if let Ok(results) = conn.query_all_raw(stmt2).await {
             println!("Found {} proof_event records for this app instance", results.len());
             for row in results {
                 if let (Ok(seq), Ok(app_id), Ok(ts)) = (
@@ -180,10 +180,10 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
         let stmt3 = Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::MySql,
             query3,
-            vec![Value::String(Some(Box::new(app_instance_id.to_string())))],
+            vec![Value::String(Some(app_instance_id.to_string()))],
         );
 
-        if let Ok(results) = conn.query_all(stmt3).await {
+        if let Ok(results) = conn.query_all_raw(stmt3).await {
             println!("Found {} proof_event records with sequence containing '4'", results.len());
             for row in results {
                 if let (Ok(seq), Ok(app_id), Ok(ts), Ok(job_id)) = (
@@ -203,10 +203,10 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
         let stmt4 = Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::MySql,
             query4,
-            vec![Value::String(Some(Box::new(app_instance_id.to_string())))],
+            vec![Value::String(Some(app_instance_id.to_string()))],
         );
 
-        if let Ok(results) = conn.query_all(stmt4).await {
+        if let Ok(results) = conn.query_all_raw(stmt4).await {
             for row in results {
                 if let Ok(seq) = row.try_get_by_index::<String>(0) {
                     println!("  Raw sequences value: {:?}", seq);
@@ -270,7 +270,7 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
             vec![],
         );
 
-        if let Ok(results) = conn.query_all(stmt).await {
+        if let Ok(results) = conn.query_all_raw(stmt).await {
             if let Some(row) = results.first() {
                 if let Ok(count) = row.try_get_by_index::<i64>(0) {
                     println!("Total records in proof_event_sequences: {}", count);
@@ -286,7 +286,7 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
             vec![],
         );
 
-        if let Ok(results) = conn.query_all(stmt_all).await {
+        if let Ok(results) = conn.query_all_raw(stmt_all).await {
             println!("\nDistinct app_instance_ids in proof_event_sequences:");
             for row in &results {
                 if let Ok(app_id) = row.try_get_by_index::<String>(0) {
@@ -304,10 +304,10 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
         let stmt2 = Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::MySql,
             query2,
-            vec![sea_orm::Value::String(Some(Box::new(app_instance_id.to_string())))],
+            vec![sea_orm::Value::String(Some(app_instance_id.to_string()))],
         );
 
-        if let Ok(results) = conn.query_all(stmt2).await {
+        if let Ok(results) = conn.query_all_raw(stmt2).await {
             println!("Found {} records for app_instance_id {}", results.len(), app_instance_id);
             for row in &results {
                 println!("\nRow data:");
@@ -340,12 +340,12 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
             sea_orm::DatabaseBackend::MySql,
             query,
             vec![
-                Value::String(Some(Box::new(app_instance_id.to_string()))),
+                Value::String(Some(app_instance_id.to_string())),
                 Value::BigInt(Some(sequence as i64)),
             ],
         );
 
-        if let Ok(results) = conn.query_all(stmt).await {
+        if let Ok(results) = conn.query_all_raw(stmt).await {
             println!("Found {} records in job_sequences", results.len());
             // Print column names if we have results
             if !results.is_empty() {
@@ -371,12 +371,12 @@ async fn test_get_events_by_sequence() -> Result<(), Box<dyn std::error::Error>>
             sea_orm::DatabaseBackend::MySql,
             query2,
             vec![
-                Value::String(Some(Box::new(app_instance_id.to_string()))),
+                Value::String(Some(app_instance_id.to_string())),
                 Value::BigInt(Some(sequence as i64)),
             ],
         );
 
-        if let Ok(results) = conn.query_all(stmt2).await {
+        if let Ok(results) = conn.query_all_raw(stmt2).await {
             println!("Found {} records in proof_event_sequences", results.len());
             // Print column names if we have results
             if !results.is_empty() {

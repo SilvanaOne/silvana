@@ -29,7 +29,7 @@ async fn test_pack_examples_add_folder() -> Result<()> {
     println!("Source folder: {:?}", examples_add_path);
     
     // Generate unique S3 key for this test
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = time::OffsetDateTime::now_utc().unix_timestamp_nanos();
     let s3_key = format!("test/examples_add_{}.tar.zst", timestamp);
     
     println!("Packing folder to S3: {}", s3_key);
@@ -140,7 +140,7 @@ async fn test_pack_and_unpack_with_temp_folder() -> Result<()> {
     fs::write(source_dir.join(".DS_Store"), "Mac metadata")?;
     
     // Generate unique S3 key for this test
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = time::OffsetDateTime::now_utc().unix_timestamp_nanos();
     let s3_key = format!("test/archive_test_{}.tar.zst", timestamp);
     
     println!("Packing folder to S3: {}", s3_key);
@@ -210,7 +210,7 @@ async fn test_archive_size_limits() -> Result<()> {
     fs::write(source_dir.join("large.bin"), large_data)?;
     
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
-    let s3_key = format!("test/large_test_{}.tar.zst", chrono::Utc::now().timestamp_millis());
+    let s3_key = format!("test/large_test_{}.tar.zst", time::OffsetDateTime::now_utc().unix_timestamp_nanos());
     
     // This should fail due to size limit
     let result = pack_folder_to_s3(&source_dir, &s3_client, &s3_key, None).await;
@@ -249,7 +249,7 @@ async fn test_custom_config() -> Result<()> {
         max_size: 500_000, // 500KB limit
     };
     
-    let s3_key = format!("test/custom_config_{}.tar.zst", chrono::Utc::now().timestamp_millis());
+    let s3_key = format!("test/custom_config_{}.tar.zst", time::OffsetDateTime::now_utc().unix_timestamp_nanos());
     
     // Pack with custom config
     let archive_hash = pack_folder_to_s3(

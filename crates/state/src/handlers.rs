@@ -1,7 +1,6 @@
 //! Service handler implementations for StateService
 
 use anyhow::Result;
-use chrono::Utc;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, NotSet, PaginatorTrait,
     QueryFilter, QueryOrder, QuerySelect, Set,
@@ -12,6 +11,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::broadcast;
 use tokio_stream::wrappers::BroadcastStream;
+use time::OffsetDateTime;
 use tokio_stream::{Stream, StreamExt};
 use tonic::{Request, Response, Status};
 use tracing::{debug, error, info, warn};
@@ -30,6 +30,7 @@ use crate::{
     proto::state_service_server::StateService,
     proto::*,
     storage::PrivateStateStorage,
+    timestamps::{self, to_proto as to_timestamp},
 };
 
 /// Helper function to log and return internal errors
@@ -50,14 +51,6 @@ fn log_already_exists(context: &str) -> Status {
 fn log_not_found(context: &str) -> Status {
     warn!("Not found: {}", context);
     Status::not_found(context)
-}
-
-/// Convert chrono DateTime to protobuf Timestamp
-fn to_timestamp(dt: chrono::DateTime<Utc>) -> prost_types::Timestamp {
-    prost_types::Timestamp {
-        seconds: dt.timestamp(),
-        nanos: dt.timestamp_subsec_nanos() as i32,
-    }
 }
 
 /// Convert prost_types::Struct to serde_json::Value
@@ -381,7 +374,7 @@ impl StateServiceImpl {
             app_instance_id: Set(app_instance_id.to_string()),
             action: Set(action.to_string()),
             job_sequence: Set(job_sequence),
-            timestamp: Set(Utc::now()),
+            timestamp: Set(OffsetDateTime::now_utc()),
             success: Set(success),
             error_message: Set(error_message),
         };
@@ -444,7 +437,7 @@ impl StateServiceImpl {
     async fn cleanup_completed_jobs(&self) -> Result<u64, Status> {
         use sea_orm::EntityTrait;
 
-        let cutoff = Utc::now() - chrono::Duration::days(30);
+        let cutoff = OffsetDateTime::now_utc() - time::Duration::days(30);
 
         let result = jobs::Entity::delete_many()
             .filter(jobs::Column::Status.eq("COMPLETED"))
@@ -486,13 +479,12 @@ impl StateServiceImpl {
             attempts: Set(0),
             interval_ms: Set(op.interval_ms),
             next_scheduled_at: Set(None),
-            created_at: Set(Utc::now()),
-            updated_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
+            updated_at: Set(OffsetDateTime::now_utc()),
             metadata: Set(None),  // Coordinator operations don't set metadata
             agent_jwt: Set(op.agent_jwt),
-            jwt_expires_at: Set(op.jwt_expires_at.map(|ts| {
-                chrono::DateTime::from_timestamp(ts.seconds, ts.nanos as u32).unwrap_or_else(Utc::now)
-            })),
+            jwt_expires_at: Set(op.jwt_expires_at.as_ref()
+                .map(|ts| timestamps::from_proto(ts, "jwt_expires_at")).transpose()?),
         };
 
         let inserted = job.insert(self.db.connection()).await
@@ -524,7 +516,7 @@ impl StateServiceImpl {
 
         let mut job: jobs::ActiveModel = job.into();
         job.status = Set("running".to_string());
-        job.updated_at = Set(Utc::now());
+        job.updated_at = Set(OffsetDateTime::now_utc());
         job.update(self.db.connection()).await
             .map_err(|e| log_internal_error("Failed to start job", e))?;
 
@@ -554,7 +546,7 @@ impl StateServiceImpl {
 
         let mut job: jobs::ActiveModel = job.into();
         job.status = Set("completed".to_string());
-        job.updated_at = Set(Utc::now());
+        job.updated_at = Set(OffsetDateTime::now_utc());
         job.update(self.db.connection()).await
             .map_err(|e| log_internal_error("Failed to complete job", e))?;
 
@@ -586,7 +578,7 @@ impl StateServiceImpl {
         job.status = Set("failed".to_string());
         job.error_message = Set(Some(op.error_message));
         job.attempts = Set(job.attempts.unwrap() + 1);
-        job.updated_at = Set(Utc::now());
+        job.updated_at = Set(OffsetDateTime::now_utc());
         job.update(self.db.connection()).await
             .map_err(|e| log_internal_error("Failed to fail job", e))?;
 
@@ -853,7 +845,7 @@ impl StateServiceImpl {
         let mut query = jobs::Entity::update_many()
             .col_expr(jobs::Column::Status, sea_orm::sea_query::Expr::value("pending"))
             .col_expr(jobs::Column::ErrorMessage, sea_orm::sea_query::Expr::value(None::<String>))
-            .col_expr(jobs::Column::UpdatedAt, sea_orm::sea_query::Expr::value(Utc::now()))
+            .col_expr(jobs::Column::UpdatedAt, sea_orm::sea_query::Expr::value(OffsetDateTime::now_utc()))
             .filter(jobs::Column::AppInstanceId.eq(app_instance_id))
             .filter(jobs::Column::Status.eq("failed"));
 
@@ -1020,7 +1012,7 @@ impl StateServiceImpl {
         if let Some(job_sequence) = job_result.job_sequence {
             let mut settlement_active: settlements::ActiveModel = settlement.into();
             settlement_active.settlement_job = Set(Some(job_sequence));
-            settlement_active.updated_at = Set(chrono::Utc::now().into());
+            settlement_active.updated_at = Set(OffsetDateTime::now_utc());
 
             settlement_active
                 .update(self.db.connection())
@@ -1061,8 +1053,8 @@ impl StateService for StateServiceImpl {
             owner: Set(auth.public_key.clone()),
             name: Set(req.name),
             description: Set(req.description),
-            created_at: Set(Utc::now()),
-            updated_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
+            updated_at: Set(OffsetDateTime::now_utc()),
             metadata: Set(req.metadata.map(prost_struct_to_json)),
             // Coordination layer support fields - default values
             admin: Set(None),
@@ -1261,7 +1253,7 @@ impl StateService for StateServiceImpl {
 
         // Get or create sequence counter with FOR UPDATE lock
         // First ensure the counter exists, then select it with lock
-        let _insert_result = txn.execute(Statement::from_sql_and_values(
+        let _insert_result = txn.execute_raw(Statement::from_sql_and_values(
             DatabaseBackend::MySql,
             r#"
             INSERT INTO action_seq (app_instance_id, next_seq)
@@ -1272,7 +1264,7 @@ impl StateService for StateServiceImpl {
         )).await.map_err(|e| log_internal_error("Failed to initialize sequence", e))?;
 
         // Now get the current sequence with FOR UPDATE lock
-        let seq_result = txn.query_one(Statement::from_sql_and_values(
+        let seq_result = txn.query_one_raw(Statement::from_sql_and_values(
             DatabaseBackend::MySql,
             r#"
             SELECT next_seq FROM action_seq
@@ -1300,7 +1292,7 @@ impl StateService for StateServiceImpl {
             action_da: Set(action_da.clone()),
             submitter: Set(auth.public_key.clone()),
             metadata: Set(req.metadata.map(prost_struct_to_json)),
-            created_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
         };
 
         // Insert user action with the assigned sequence
@@ -1310,7 +1302,7 @@ impl StateService for StateServiceImpl {
             .map_err(|e| log_internal_error("Failed to insert action", e))?;
 
         // Increment the counter for next use
-        txn.execute(Statement::from_sql_and_values(
+        txn.execute_raw(Statement::from_sql_and_values(
             DatabaseBackend::MySql,
             r#"
             UPDATE action_seq
@@ -1433,7 +1425,7 @@ impl StateService for StateServiceImpl {
             transition_da: Set(transition_da),
             commitment: Set(req.commitment),
             metadata: Set(req.metadata.map(prost_struct_to_json)),
-            computed_at: Set(Utc::now()),
+            computed_at: Set(OffsetDateTime::now_utc()),
         };
 
         let result = opt_state.insert(self.db.connection()).await.map_err(|e| {
@@ -1573,7 +1565,7 @@ impl StateService for StateServiceImpl {
             proof_hash: Set(req.proof_hash),
             commitment: Set(req.commitment),
             metadata: Set(req.metadata.map(prost_struct_to_json)),
-            proved_at: Set(Utc::now()),
+            proved_at: Set(OffsetDateTime::now_utc()),
         };
 
         let result = proved_state.insert(self.db.connection()).await.map_err(|e| {
@@ -1848,8 +1840,8 @@ impl StateService for StateServiceImpl {
             app_instance_id: Set(req.app_instance_id.clone()),
             key: Set(req.key.clone()),
             value: Set(req.value.clone()),
-            created_at: Set(Utc::now()),
-            updated_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
+            updated_at: Set(OffsetDateTime::now_utc()),
         };
 
         app_instance_kv_string::Entity::insert(entry)
@@ -1944,7 +1936,7 @@ impl StateService for StateServiceImpl {
         let auth = self.extract_auth_from_body(&req.auth)?;
 
         use sea_orm::sea_query::OnConflict;
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let mut sets_processed = 0;
         let mut deletes_processed = 0;
 
@@ -2053,8 +2045,8 @@ impl StateService for StateServiceImpl {
             key: Set(req.key.clone()),
             value: Set(req.value.clone()),
             value_da: Set(req.value_da.clone()),
-            created_at: Set(Utc::now()),
-            updated_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
+            updated_at: Set(OffsetDateTime::now_utc()),
         };
 
         app_instance_kv_binary::Entity::insert(entry)
@@ -2157,7 +2149,7 @@ impl StateService for StateServiceImpl {
         let auth = self.extract_auth_from_body(&req.auth)?;
 
         use sea_orm::sea_query::OnConflict;
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let mut sets_processed = 0;
         let mut deletes_processed = 0;
 
@@ -2246,8 +2238,8 @@ impl StateService for StateServiceImpl {
             object_da: Set(object_da.clone()),
             object_hash: Set(object_hash.clone()),
             previous_tx: Set(Option::<String>::None),  // No previous transaction for new object
-            created_at: Set(Utc::now()),
-            updated_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
+            updated_at: Set(OffsetDateTime::now_utc()),
             metadata: Set(req.metadata.map(prost_struct_to_json)),
         };
 
@@ -2276,7 +2268,7 @@ impl StateService for StateServiceImpl {
             object_type: Set(result.object_type.clone()),
             shared: Set(result.shared),
             previous_tx: Set(Option::<String>::None),
-            created_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
         };
 
         version.insert(self.db.connection())
@@ -2377,7 +2369,7 @@ impl StateService for StateServiceImpl {
         active_model.object_data = Set(inline_data.clone());
         active_model.object_da = Set(final_object_da.clone());
         active_model.object_hash = Set(object_hash.clone());
-        active_model.updated_at = Set(Utc::now());
+        active_model.updated_at = Set(OffsetDateTime::now_utc());
 
         let updated = active_model.update(self.db.connection()).await
             .map_err(|e| log_internal_error("Failed to update object", e))?;
@@ -2394,7 +2386,7 @@ impl StateService for StateServiceImpl {
             object_type: Set(updated.object_type.clone()),
             shared: Set(updated.shared),
             previous_tx: Set(updated.previous_tx.clone()),
-            created_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
         };
 
         version_record.insert(self.db.connection()).await
@@ -2592,7 +2584,7 @@ impl StateService for StateServiceImpl {
         let mut active_model: objects::ActiveModel = object.clone().into();
         active_model.owner = Set(req.new_owner.clone());
         active_model.version = Set(object.version + 1);
-        active_model.updated_at = Set(Utc::now());
+        active_model.updated_at = Set(OffsetDateTime::now_utc());
 
         let updated = active_model.update(self.db.connection()).await
             .map_err(|e| log_internal_error("Failed to transfer object", e))?;
@@ -2609,7 +2601,7 @@ impl StateService for StateServiceImpl {
             object_type: Set(updated.object_type.clone()),
             shared: Set(updated.shared),
             previous_tx: Set(object.previous_tx.clone()),
-            created_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
         };
 
         version_record.insert(self.db.connection()).await
@@ -2658,7 +2650,7 @@ impl StateService for StateServiceImpl {
         let mut object_ids = req.object_ids.clone();
         object_ids.sort();
 
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // Create bundle record
         let bundle = lock_request_bundle::ActiveModel {
@@ -2782,7 +2774,7 @@ impl StateService for StateServiceImpl {
         }
 
         // Update bundle status
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let mut active_bundle: lock_request_bundle::ActiveModel = bundle.into();
         active_bundle.status = Set("RELEASED".to_string());
         active_bundle.released_at = Set(Some(now));
@@ -2932,14 +2924,12 @@ impl StateService for StateServiceImpl {
         // Verify scope contains permission for this app instance
         self.require_app_instance_permission(&auth, &req.app_instance_id)?;
 
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // Calculate next_scheduled_at for periodic jobs
-        let next_scheduled_at = if let Some(interval_ms) = req.interval_ms {
-            Some(now + chrono::Duration::milliseconds(interval_ms as i64))
-        } else {
-            None
-        };
+        let next_scheduled_at = req.interval_ms.map(|interval_ms| timestamps::next_run(now, interval_ms)).transpose()?;
+        let jwt_expires_at = req.jwt_expires_at.as_ref()
+            .map(|ts| timestamps::from_proto(ts, "jwt_expires_at")).transpose()?;
 
         // Convert sequences to JSON
         let sequences_json = if !req.sequences.is_empty() {
@@ -2964,7 +2954,7 @@ impl StateService for StateServiceImpl {
             .map_err(|e| log_internal_error("Failed to start transaction", e))?;
 
         // Get or create sequence counter with FOR UPDATE lock
-        let _insert_result = txn.execute(Statement::from_sql_and_values(
+        let _insert_result = txn.execute_raw(Statement::from_sql_and_values(
             DatabaseBackend::MySql,
             r#"
             INSERT INTO job_seq (app_instance_id, next_seq)
@@ -2975,7 +2965,7 @@ impl StateService for StateServiceImpl {
         )).await.map_err(|e| log_internal_error("Failed to initialize job sequence", e))?;
 
         // Get current sequence with FOR UPDATE lock
-        let seq_result = txn.query_one(Statement::from_sql_and_values(
+        let seq_result = txn.query_one_raw(Statement::from_sql_and_values(
             DatabaseBackend::MySql,
             r#"
             SELECT next_seq FROM job_seq
@@ -3007,11 +2997,7 @@ impl StateService for StateServiceImpl {
             data: Set(req.data.clone()),
             data_da: Set(req.data_da.clone()),
             agent_jwt: Set(req.agent_jwt.clone()),
-            jwt_expires_at: Set(req.jwt_expires_at.as_ref().map(|ts| {
-                chrono::DateTime::from_timestamp(ts.seconds, ts.nanos as u32)
-                    .expect("Invalid timestamp")
-                    .with_timezone(&chrono::Utc)
-            })),
+            jwt_expires_at: Set(jwt_expires_at),
             status: Set("PENDING".to_string()),
             error_message: NotSet,
             attempts: Set(0),
@@ -3026,7 +3012,7 @@ impl StateService for StateServiceImpl {
             .map_err(|e| log_internal_error("Failed to create job", e))?;
 
         // Increment counter for next use
-        txn.execute(Statement::from_sql_and_values(
+        txn.execute_raw(Statement::from_sql_and_values(
             DatabaseBackend::MySql,
             r#"
             UPDATE job_seq
@@ -3100,7 +3086,7 @@ impl StateService for StateServiceImpl {
         let mut active: jobs::ActiveModel = job.into();
         active.status = Set("RUNNING".to_string());
         active.attempts = Set(active.attempts.as_ref() + 1);
-        active.updated_at = Set(Utc::now());
+        active.updated_at = Set(OffsetDateTime::now_utc());
 
         let result = active.update(self.db.connection()).await.map_err(|e| {
             log_internal_error("Failed to update job", e)
@@ -3168,12 +3154,12 @@ impl StateService for StateServiceImpl {
             .map_err(|e| log_internal_error("Database error", e))?
             .ok_or_else(|| Status::not_found("Job not found"))?;
 
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // For periodic jobs, reschedule. For one-time jobs, mark as COMPLETED
         if let Some(interval_ms) = job.interval_ms {
             // Periodic job - reset to PENDING and update next_scheduled_at
-            let next_scheduled_at = now + chrono::Duration::milliseconds(interval_ms as i64);
+            let next_scheduled_at = timestamps::next_run(now, interval_ms)?;
 
             let mut active: jobs::ActiveModel = job.into();
             active.status = Set("PENDING".to_string());
@@ -3187,8 +3173,8 @@ impl StateService for StateServiceImpl {
             Ok(Response::new(CompleteJobResponse {
                 success: true,
                 message: format!(
-                    "Job {}/{} completed and rescheduled for {:?}",
-                    req.app_instance_id, req.job_sequence, next_scheduled_at
+                    "Job {}/{} completed and rescheduled for {}",
+                    req.app_instance_id, req.job_sequence, timestamps::text(next_scheduled_at)
                 ),
             }))
         } else {
@@ -3231,7 +3217,7 @@ impl StateService for StateServiceImpl {
         let mut active: jobs::ActiveModel = job.into();
         active.status = Set("FAILED".to_string());
         active.error_message = Set(Some(req.error_message.clone()));
-        active.updated_at = Set(Utc::now());
+        active.updated_at = Set(OffsetDateTime::now_utc());
 
         let result = active.update(self.db.connection()).await.map_err(|e| {
             log_internal_error("Failed to update job", e)
@@ -3466,13 +3452,15 @@ impl StateService for StateServiceImpl {
         &self,
         request: Request<GetPendingJobsRequest>,
     ) -> Result<Response<GetPendingJobsResponse>, Status> {
+        use sea_orm::ExprTrait as _;
+
         let req = request.into_inner();
         let auth = self.extract_auth_from_body(&req.auth)?;
 
         // Verify scope contains permission for this app instance
         self.require_app_instance_permission(&auth, &req.app_instance_id)?;
 
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let limit = req.limit as u64;
 
         // Build query for pending jobs
@@ -3730,9 +3718,9 @@ impl StateService for StateServiceImpl {
             proof_data: Set(proof_data.clone()),
             proof_da: Set(proof_da.clone()),
             proof_hash: Set(req.proof_hash),
-            proof_time: Set(req.proof_time.map(|ts| chrono::DateTime::from_timestamp(ts.seconds, ts.nanos as u32).unwrap())),
+            proof_time: Set(req.proof_time.as_ref().map(|ts| timestamps::from_proto(ts, "proof_time")).transpose()?),
             metadata: Set(req.metadata.map(prost_struct_to_json)),
-            proved_at: Set(Utc::now()),
+            proved_at: Set(OffsetDateTime::now_utc()),
         };
 
         let result = proof.insert(self.db.connection()).await.map_err(|e| {
@@ -3831,8 +3819,7 @@ impl StateService for StateServiceImpl {
         if let (Some(last_proved_at), Some(last_app_instance_id), Some(last_id)) =
             (req.last_proved_at, req.last_app_instance_id, req.last_id) {
 
-            let last_ts = chrono::DateTime::from_timestamp(last_proved_at.seconds, last_proved_at.nanos as u32)
-                .ok_or_else(|| Status::invalid_argument("Invalid last_proved_at timestamp"))?;
+            let last_ts = timestamps::from_proto(&last_proved_at, "last_proved_at")?;
 
             // Keyset pagination: (proved_at, app_instance_id, id) > (last_proved_at, last_app_instance_id, last_id)
             condition = condition.add(
@@ -4055,9 +4042,8 @@ impl StateService for StateServiceImpl {
         // Calculate time since last block
         let time_since_last_block = last_block_created_at
             .map(|created_at| {
-                let now = Utc::now();
-                let diff = now.signed_duration_since(created_at);
-                diff.num_milliseconds().max(0) as u64
+                let age = OffsetDateTime::now_utc() - created_at;
+                u64::try_from(age.whole_milliseconds()).unwrap_or(0)
             });
 
         // Count transactions in this block
@@ -4076,7 +4062,7 @@ impl StateService for StateServiceImpl {
             end_actions_commitment: NotSet,
             state_data_availability: NotSet,
             proof_data_availability: NotSet,
-            created_at: Set(Utc::now()),
+            created_at: Set(OffsetDateTime::now_utc()),
             state_calculated_at: NotSet,
             proved_at: NotSet,
         };
@@ -4299,7 +4285,7 @@ impl StateService for StateServiceImpl {
         self.verify_ownership(&req.app_instance_id, &auth).await?;
 
         // Get current timestamp
-        let current_time_ms = Utc::now().timestamp_millis() as u64;
+        let current_time_ms = timestamps::unix_millis();
 
         // Sort and validate all sequences (prover.move lines 383-413)
         let sorted_sequences = sort_and_validate_sequences(
@@ -4451,7 +4437,7 @@ impl StateService for StateServiceImpl {
         let proofs_json = serialize_proofs_json(&proofs_data)?;
         let mut proof_calc_active: proof_calculations::ActiveModel = proof_calc.into();
         proof_calc_active.proofs = Set(Some(proofs_json));
-        proof_calc_active.updated_at = Set(Utc::now());
+        proof_calc_active.updated_at = Set(OffsetDateTime::now_utc());
 
         proof_calc_active
             .update(self.db.connection())
@@ -4480,7 +4466,7 @@ impl StateService for StateServiceImpl {
         self.verify_ownership(&req.app_instance_id, &auth).await?;
 
         // Get current timestamp
-        let current_time_ms = Utc::now().timestamp_millis() as u64;
+        let current_time_ms = timestamps::unix_millis();
 
         // Sort and validate sequences (prover.move lines 722-752)
         let sorted_sequences = sort_and_validate_sequences(&req.sequences, 0, None)?;
@@ -4573,7 +4559,7 @@ impl StateService for StateServiceImpl {
             proof_calc_active.block_proof = Set(Some(req.da_hash.clone()));
         }
 
-        proof_calc_active.updated_at = Set(Utc::now());
+        proof_calc_active.updated_at = Set(OffsetDateTime::now_utc());
 
         proof_calc_active
             .update(self.db.connection())
@@ -4603,7 +4589,7 @@ impl StateService for StateServiceImpl {
         self.verify_ownership(&req.app_instance_id, &auth).await?;
 
         // Get current timestamp
-        let current_time_ms = Utc::now().timestamp_millis() as u64;
+        let current_time_ms = timestamps::unix_millis();
 
         // Sort and validate sequences (prover.move lines 610-614)
         let sorted_sequences = sort_and_validate_sequences(&req.sequences, 0, None)?;
@@ -4651,7 +4637,7 @@ impl StateService for StateServiceImpl {
         let proofs_json = serialize_proofs_json(&proofs_data)?;
         let mut proof_calc_active: proof_calculations::ActiveModel = proof_calc.into();
         proof_calc_active.proofs = Set(Some(proofs_json));
-        proof_calc_active.updated_at = Set(Utc::now());
+        proof_calc_active.updated_at = Set(OffsetDateTime::now_utc());
 
         proof_calc_active
             .update(self.db.connection())
@@ -4698,34 +4684,10 @@ impl StateService for StateServiceImpl {
             chain: block_settlement.chain,
             settlement_tx_hash: block_settlement.settlement_tx_hash,
             settlement_tx_included_in_block: block_settlement.settlement_tx_included_in_block,
-            sent_to_settlement_at: block_settlement.sent_to_settlement_at.map(|dt| {
-                let timestamp_millis = dt.timestamp_millis();
-                prost_types::Timestamp {
-                    seconds: timestamp_millis / 1000,
-                    nanos: ((timestamp_millis % 1000) * 1_000_000) as i32,
-                }
-            }),
-            settled_at: block_settlement.settled_at.map(|dt| {
-                let timestamp_millis = dt.timestamp_millis();
-                prost_types::Timestamp {
-                    seconds: timestamp_millis / 1000,
-                    nanos: ((timestamp_millis % 1000) * 1_000_000) as i32,
-                }
-            }),
-            created_at: Some({
-                let timestamp_millis = block_settlement.created_at.timestamp_millis();
-                prost_types::Timestamp {
-                    seconds: timestamp_millis / 1000,
-                    nanos: ((timestamp_millis % 1000) * 1_000_000) as i32,
-                }
-            }),
-            updated_at: Some({
-                let timestamp_millis = block_settlement.updated_at.timestamp_millis();
-                prost_types::Timestamp {
-                    seconds: timestamp_millis / 1000,
-                    nanos: ((timestamp_millis % 1000) * 1_000_000) as i32,
-                }
-            }),
+            sent_to_settlement_at: block_settlement.sent_to_settlement_at.map(|dt| to_timestamp(dt.truncate_to_millisecond())),
+            settled_at: block_settlement.settled_at.map(|dt| to_timestamp(dt.truncate_to_millisecond())),
+            created_at: Some(to_timestamp(block_settlement.created_at.truncate_to_millisecond())),
+            updated_at: Some(to_timestamp(block_settlement.updated_at.truncate_to_millisecond())),
         };
 
         Ok(Response::new(GetBlockSettlementResponse {
@@ -4820,7 +4782,7 @@ impl StateService for StateServiceImpl {
             // Update existing settlement
             let mut active: settlements::ActiveModel = settlement.into();
             active.settlement_address = Set(req.settlement_address.clone());
-            active.updated_at = Set(chrono::Utc::now().into());
+            active.updated_at = Set(OffsetDateTime::now_utc());
 
             active
                 .update(self.db.connection())
@@ -4834,8 +4796,8 @@ impl StateService for StateServiceImpl {
                 last_settled_block_number: Set(0),
                 settlement_address: Set(req.settlement_address.clone()),
                 settlement_job: Set(None),
-                created_at: Set(chrono::Utc::now().into()),
-                updated_at: Set(chrono::Utc::now().into()),
+                created_at: Set(OffsetDateTime::now_utc()),
+                updated_at: Set(OffsetDateTime::now_utc()),
             };
 
             new_settlement
@@ -4863,6 +4825,9 @@ impl StateService for StateServiceImpl {
         let auth = self.extract_auth_from_body(&req.auth)?;
         self.verify_ownership(&req.app_instance_id, &auth).await?;
 
+        let sent_to_settlement_at = req.sent_to_settlement_at.as_ref()
+            .map(|ts| timestamps::from_proto_millis(ts, "sent_to_settlement_at")).transpose()?;
+
         // Find or create block settlement
         let existing_block_settlement = block_settlements::Entity::find()
             .filter(block_settlements::Column::AppInstanceId.eq(&req.app_instance_id))
@@ -4876,13 +4841,8 @@ impl StateService for StateServiceImpl {
             // Update existing
             let mut active: block_settlements::ActiveModel = block_settlement.into();
             active.settlement_tx_hash = Set(req.settlement_tx_hash.clone());
-            active.sent_to_settlement_at = Set(req.sent_to_settlement_at.map(|ts| {
-                let timestamp_millis = (ts.seconds as i64) * 1000 + (ts.nanos as i64) / 1_000_000;
-                chrono::DateTime::from_timestamp_millis(timestamp_millis)
-                    .expect("Invalid timestamp")
-                    .into()
-            }));
-            active.updated_at = Set(chrono::Utc::now().into());
+            active.sent_to_settlement_at = Set(sent_to_settlement_at);
+            active.updated_at = Set(OffsetDateTime::now_utc());
 
             active
                 .update(self.db.connection())
@@ -4896,15 +4856,10 @@ impl StateService for StateServiceImpl {
                 chain: Set(req.chain.clone()),
                 settlement_tx_hash: Set(req.settlement_tx_hash.clone()),
                 settlement_tx_included_in_block: Set(None),
-                sent_to_settlement_at: Set(req.sent_to_settlement_at.map(|ts| {
-                    let timestamp_millis = (ts.seconds as i64) * 1000 + (ts.nanos as i64) / 1_000_000;
-                    chrono::DateTime::from_timestamp_millis(timestamp_millis)
-                        .expect("Invalid timestamp")
-                        .into()
-                })),
+                sent_to_settlement_at: Set(sent_to_settlement_at),
                 settled_at: Set(None),
-                created_at: Set(chrono::Utc::now().into()),
-                updated_at: Set(chrono::Utc::now().into()),
+                created_at: Set(OffsetDateTime::now_utc()),
+                updated_at: Set(OffsetDateTime::now_utc()),
             };
 
             new_block_settlement
@@ -4945,13 +4900,8 @@ impl StateService for StateServiceImpl {
         // Update block settlement
         let mut active: block_settlements::ActiveModel = block_settlement.into();
         active.settlement_tx_included_in_block = Set(req.settlement_tx_included_in_block);
-        active.settled_at = Set(req.settled_at.map(|ts| {
-            let timestamp_millis = (ts.seconds as i64) * 1000 + (ts.nanos as i64) / 1_000_000;
-            chrono::DateTime::from_timestamp_millis(timestamp_millis)
-                .expect("Invalid timestamp")
-                .into()
-        }));
-        active.updated_at = Set(chrono::Utc::now().into());
+        active.settled_at = Set(req.settled_at.as_ref().map(|ts| timestamps::from_proto_millis(ts, "settled_at")).transpose()?);
+        active.updated_at = Set(OffsetDateTime::now_utc());
 
         active
             .update(self.db.connection())
@@ -4998,7 +4948,7 @@ impl StateService for StateServiceImpl {
             // Update settlement record
             let mut settlement_active: settlements::ActiveModel = settlement.into();
             settlement_active.last_settled_block_number = Set(last_settled);
-            settlement_active.updated_at = Set(chrono::Utc::now().into());
+            settlement_active.updated_at = Set(OffsetDateTime::now_utc());
 
             settlement_active
                 .update(self.db.connection())
@@ -5077,7 +5027,7 @@ impl StateService for StateServiceImpl {
                 proof_hash: Set(None),
                 commitment: Set(None),
                 metadata: Set(None),
-                proved_at: Set(chrono::Utc::now().into()),
+                proved_at: Set(OffsetDateTime::now_utc()),
                 id: NotSet,
             };
 
@@ -5206,7 +5156,7 @@ impl StateService for StateServiceImpl {
         // Update app instance last_purged_sequence
         let mut app_active: app_instances::ActiveModel = app.into();
         app_active.last_purged_sequence = Set(target_sequence);
-        app_active.updated_at = Set(chrono::Utc::now().into());
+        app_active.updated_at = Set(OffsetDateTime::now_utc());
 
         app_active
             .update(self.db.connection())
@@ -5267,8 +5217,8 @@ impl StateService for StateServiceImpl {
             app_instance_id: Set(req.app_instance_id.clone()),
             key: Set(req.key.clone()),
             value: Set(req.value),
-            created_at: Set(chrono::Utc::now().into()),
-            updated_at: Set(chrono::Utc::now().into()),
+            created_at: Set(OffsetDateTime::now_utc()),
+            updated_at: Set(OffsetDateTime::now_utc()),
         };
 
         metadata
@@ -5444,11 +5394,9 @@ impl StateService for StateServiceImpl {
         let access_grant = app_instance_coordinator_access::ActiveModel {
             app_instance_id: Set(req.app_instance_id.clone()),
             group_id: Set(req.group_id.clone()),
-            granted_at: Set(Utc::now()),
+            granted_at: Set(OffsetDateTime::now_utc()),
             granted_by: Set(auth.public_key.clone()),
-            expires_at: Set(req.expires_at.map(|ts| {
-                chrono::DateTime::from_timestamp(ts.seconds, ts.nanos as u32).unwrap_or_else(Utc::now)
-            })),
+            expires_at: Set(req.expires_at.as_ref().map(|ts| timestamps::from_proto(ts, "expires_at")).transpose()?),
             access_level: Set(req.access_level.clone()),
         };
 
@@ -5650,7 +5598,7 @@ impl StateService for StateServiceImpl {
                             let event = JobEventMessage {
                                 job_sequence: last_sequence,
                                 job: Some(proto_job),
-                                event_time: Some(to_timestamp(Utc::now())),
+                                event_time: Some(to_timestamp(OffsetDateTime::now_utc())),
                             };
 
                             if tx.send(event).is_err() {

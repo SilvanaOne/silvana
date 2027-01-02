@@ -15,7 +15,7 @@ pub struct Model {
     pub coordinator_name: Option<String>,
 
     #[sea_orm(column_type = "TimestampWithTimeZone")]
-    pub added_at: DateTimeUtc,
+    pub added_at: TimeDateTimeWithTimeZone,
 
     pub added_by: String,  // Public key of who added this coordinator
 }

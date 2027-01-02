@@ -35,7 +35,7 @@ pub struct Model {
 
     /// When the agent JWT expires
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub jwt_expires_at: Option<DateTimeUtc>,
+    pub jwt_expires_at: Option<TimeDateTimeWithTimeZone>,
 
     // Status (matching Move enum and SQL ENUM)
     pub status: String,  // PENDING, RUNNING, COMPLETED, FAILED (maps to SQL ENUM)
@@ -46,13 +46,13 @@ pub struct Model {
     // Periodic scheduling fields (NULL for one-time jobs)
     pub interval_ms: Option<u64>,  // NULL for one-time jobs
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub next_scheduled_at: Option<DateTimeUtc>,  // Absolute timestamp for next run
+    pub next_scheduled_at: Option<TimeDateTimeWithTimeZone>,  // Absolute timestamp for next run
 
     // Metadata timestamps
     #[sea_orm(column_type = "TimestampWithTimeZone")]
-    pub created_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
     #[sea_orm(column_type = "TimestampWithTimeZone")]
-    pub updated_at: DateTimeUtc,
+    pub updated_at: TimeDateTimeWithTimeZone,
     #[sea_orm(column_type = "JsonBinary", nullable)]
     pub metadata: Option<Json>,
 }

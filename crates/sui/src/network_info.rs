@@ -223,8 +223,7 @@ pub async fn print_network_info() -> Result<()> {
     
     // Convert epoch start to human readable
     if info.epoch_start_timestamp_ms > 0 {
-        let start = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(info.epoch_start_timestamp_ms as i64)
-            .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
+        let start = crate::timestamp::readable(info.epoch_start_timestamp_ms)
             .unwrap_or_else(|| info.epoch_start_timestamp_ms.to_string());
         println!("  Epoch Started: {}", start);
     }

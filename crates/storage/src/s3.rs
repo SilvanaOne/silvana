@@ -1,18 +1,40 @@
 use anyhow::{Result, anyhow};
-use aws_config::BehaviorVersion;
+use aws_config::{BehaviorVersion, ConfigLoader, timeout::TimeoutConfig};
 use aws_sdk_s3::Client;
+use aws_sdk_s3::primitives::{AggregatedBytes, ByteStream};
 use aws_sdk_s3::types::{Tag, Tagging};
 use once_cell::sync::OnceCell;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 use tracing::{debug, error, info, warn};
 
 use crate::constants::{S3_AVAILABILITY_MAX_RETRIES, S3_AVAILABILITY_RETRY_DELAY_MS};
 
 static AWS_S3_CLIENT: OnceCell<Arc<Client>> = OnceCell::new();
+
+/// The longest that one call may take with its retries, and the longest that reading the content may take after it.
+const CALL_LIMIT: Duration = Duration::from_secs(120);
+
+/// Without these limits, a call waits forever for a server that accepts the connection and never answers.
+fn with_time_limits(loader: ConfigLoader) -> ConfigLoader {
+    loader.timeout_config(
+        TimeoutConfig::builder()
+            .connect_timeout(Duration::from_secs(3))
+            .operation_attempt_timeout(Duration::from_secs(60))
+            .operation_timeout(CALL_LIMIT)
+            .build(),
+    )
+}
+
+async fn collect(body: ByteStream) -> Result<AggregatedBytes> {
+    timeout(CALL_LIMIT, body.collect())
+        .await
+        .map_err(|_| anyhow!("The content did not arrive within {} seconds", CALL_LIMIT.as_secs()))?
+        .map_err(|e| anyhow!("Failed to collect body: {}", e))
+}
 
 /// Result of reading string data from S3
 #[derive(Debug, Clone)]
@@ -37,7 +59,7 @@ pub struct S3Client {
 impl S3Client {
     /// Initialize the global AWS S3 client (internal use only)
     async fn init_aws_client() -> Result<()> {
-        let config = aws_config::defaults(BehaviorVersion::latest()).load().await;
+        let config = with_time_limits(aws_config::defaults(BehaviorVersion::latest())).load().await;
 
         let client = Arc::new(Client::new(&config));
 
@@ -282,11 +304,7 @@ impl S3Client {
             }
         };
 
-        let body = get_object_output
-            .body
-            .collect()
-            .await
-            .map_err(|e| anyhow!("Failed to collect body: {}", e))?;
+        let body = collect(get_object_output.body).await?;
         let data = String::from_utf8(body.to_vec())
             .map_err(|e| anyhow!("Failed to convert body to string: {}", e))?;
 
@@ -631,11 +649,7 @@ impl S3Client {
         };
 
         // Collect the binary data
-        let body = get_object_output
-            .body
-            .collect()
-            .await
-            .map_err(|e| anyhow!("Failed to collect body: {}", e))?;
+        let body = collect(get_object_output.body).await?;
         let data = body.to_vec();
 
         // Calculate SHA256 hash
@@ -719,5 +733,74 @@ impl S3Client {
         );
 
         Ok(metadata)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aws_config::Region;
+    use aws_sdk_s3::config::Credentials;
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    use tokio::net::TcpListener;
+    use tokio::time::{Instant, pause};
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    async fn read_from(server: &TcpListener) -> Result<(), Box<dyn std::error::Error>> {
+        let loader = aws_config::defaults(BehaviorVersion::latest())
+            .region(Region::from_static("us-east-1"))
+            .credentials_provider(Credentials::new("test", "test", None, None, "test"))
+            .endpoint_url(format!("http://{}", server.local_addr()?));
+        let config = with_time_limits(loader).load().await;
+        let config = aws_sdk_s3::config::Builder::from(&config).force_path_style(true).build();
+        let client = S3Client { client: Arc::new(Client::from_conf(config)), bucket_name: "bucket".to_string() };
+
+        let start = Instant::now();
+        let result = timeout(Duration::from_secs(3600), client.read("key")).await.map_err(|_| "no time limit")?;
+        assert!(result.is_err());
+        assert!(start.elapsed() < Duration::from_secs(250), "{:?}", start.elapsed());
+        Ok(())
+    }
+
+    /// The clock jumps ahead as soon as the server has the request, so the tests do not wait.
+    #[tokio::test]
+    async fn a_call_to_a_silent_server_ends() -> TestResult {
+        let server = TcpListener::bind("127.0.0.1:0").await?;
+        let silent = async {
+            let mut connections = Vec::new();
+            while let Ok(connection) = server.accept().await {
+                if connections.is_empty() {
+                    pause();
+                }
+                connections.push(connection);
+            }
+        };
+        tokio::select! {
+            result = read_from(&server) => result,
+            () = silent => Err("the server stopped".into()),
+        }
+    }
+
+    /// Ten bytes each second are enough for the client's own check, but the content would take years.
+    #[tokio::test]
+    async fn a_content_that_never_ends_is_given_up() -> TestResult {
+        let server = TcpListener::bind("127.0.0.1:0").await?;
+        let slow = async {
+            let (mut connection, _) = server.accept().await?;
+            let _ = connection.read(&mut [0; 4096]).await?;
+            connection.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 10000000000\r\n\r\n").await?;
+            pause();
+            loop {
+                sleep(Duration::from_secs(1)).await;
+                connection.write_all(b"0123456789").await?;
+            }
+            #[allow(unreachable_code)]
+            Ok::<(), std::io::Error>(())
+        };
+        tokio::select! {
+            result = read_from(&server) => result,
+            stopped = slow => Err(format!("the server stopped: {stopped:?}").into()),
+        }
     }
 }

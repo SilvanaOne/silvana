@@ -1,6 +1,5 @@
 use crate::error::{CoordinatorError, Result};
 use anyhow::anyhow;
-use chrono::{DateTime, Utc};
 use tracing::error;
 use tracing_subscriber::prelude::*;
 
@@ -26,15 +25,11 @@ pub async fn handle_instance_command(
     match sui::fetch::fetch_app_instance(&instance).await {
         Ok(app_instance) => {
             // Convert timestamps to ISO format
-            let previous_block_timestamp_iso = DateTime::<Utc>::from_timestamp_millis(
-                app_instance.previous_block_timestamp as i64,
-            )
-            .map(|dt| dt.to_rfc3339())
+            let previous_block_timestamp_iso = sui::timestamp::iso(app_instance.previous_block_timestamp)
             .unwrap_or_else(|| app_instance.previous_block_timestamp.to_string());
 
             let created_at_iso =
-                DateTime::<Utc>::from_timestamp_millis(app_instance.created_at as i64)
-                    .map(|dt| dt.to_rfc3339())
+                sui::timestamp::iso(app_instance.created_at)
                     .unwrap_or_else(|| app_instance.created_at.to_string());
 
             // Print formatted app instance

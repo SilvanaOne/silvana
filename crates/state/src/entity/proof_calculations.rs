@@ -18,8 +18,8 @@ pub struct Model {
     #[sea_orm(column_type = "Text", nullable)]
     pub block_proof: Option<String>,
     pub block_proof_submitted: bool,
-    pub created_at: DateTimeUtc,
-    pub updated_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
+    pub updated_at: TimeDateTimeWithTimeZone,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

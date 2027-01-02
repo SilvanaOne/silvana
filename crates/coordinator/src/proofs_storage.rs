@@ -2,6 +2,7 @@ use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 use sha2::Digest;
 use std::collections::HashMap;
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tracing::{error, info, warn};
 
 // Re-export storage modules
@@ -222,7 +223,7 @@ impl ProofStorageBackend for WalrusStorage {
                 "app_instance": meta.data.get("app_instance_id").cloned().unwrap_or_else(|| "unknown".to_string()),
                 "block_numbers": quilt_data.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>(),
                 "metadata": meta.data,
-                "created_at": chrono::Utc::now().to_rfc3339(),
+                "created_at": OffsetDateTime::now_utc().format(&Rfc3339)?,
             });
             quilt_data.push((
                 "metadata".to_string(),
@@ -600,7 +601,7 @@ impl ProofStorageBackend for S3Storage {
                 })
             }).collect::<Vec<_>>(),
             "metadata": metadata.as_ref().map(|m| &m.data),
-            "created_at": chrono::Utc::now().to_rfc3339(),
+            "created_at": OffsetDateTime::now_utc().format(&Rfc3339)?,
         });
 
         let quilt_str = serde_json::to_string_pretty(&quilt_json)?;

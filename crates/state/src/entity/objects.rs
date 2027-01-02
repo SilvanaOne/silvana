@@ -18,8 +18,8 @@ pub struct Model {
     #[sea_orm(column_type = "Binary(32)")]
     pub object_hash: Vec<u8>,  // Hash of object data (32 bytes)
     pub previous_tx: Option<String>,  // Previous transaction that modified this
-    pub created_at: DateTimeUtc,
-    pub updated_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
+    pub updated_at: TimeDateTimeWithTimeZone,
     #[sea_orm(column_type = "JsonBinary", nullable)]
     pub metadata: Option<Json>,
 }

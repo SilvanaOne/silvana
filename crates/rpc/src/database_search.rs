@@ -247,7 +247,7 @@ async fn execute_search_query(
     query: &str,
 ) -> Result<Vec<QueryResult>> {
     let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, query, vec![]);
-    conn.query_all(stmt)
+    conn.query_all_raw(stmt)
         .await
         .map_err(|e| anyhow::anyhow!("Query failed: {}", e))
 }
@@ -278,7 +278,7 @@ async fn fetch_full_event(
 
     let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, &query, vec![]);
 
-    let result = conn.query_one(stmt).await?;
+    let result = conn.query_one_raw(stmt).await?;
 
     if let Some(row) = result {
         // Parse based on table name

@@ -14,13 +14,13 @@ pub struct Model {
     pub object_count: i32,  // Number of objects
     pub transaction_type: Option<String>,  // Type of operation
     #[sea_orm(column_type = "TimestampWithTimeZone")]
-    pub created_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub started_at: Option<DateTimeUtc>,  // When lock acquisition started
+    pub started_at: Option<TimeDateTimeWithTimeZone>,  // When lock acquisition started
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub granted_at: Option<DateTimeUtc>,  // When all locks granted
+    pub granted_at: Option<TimeDateTimeWithTimeZone>,  // When all locks granted
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub released_at: Option<DateTimeUtc>,  // When locks released
+    pub released_at: Option<TimeDateTimeWithTimeZone>,  // When locks released
     pub status: String,  // QUEUED, ACQUIRING, GRANTED, RELEASED, TIMEOUT, FAILED
     pub wait_time_ms: Option<u64>,  // Total wait time
     pub hold_time_ms: Option<u64>,  // Total hold time

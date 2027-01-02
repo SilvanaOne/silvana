@@ -38,7 +38,7 @@ impl SecureSecretsStorage {
             client.clone()
         } else {
             info!("Initializing new DynamoDB client for secrets storage");
-            let config = aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
+            let config = kms::aws_settings().await;
             let new_client = Arc::new(Client::new(&config));
             
             // Try to set the client
@@ -89,9 +89,9 @@ impl SecureSecretsStorage {
         let encrypted_secret = self.kms.encrypt(secret_value.as_bytes()).await?;
         
         // Store in database
-        let now = chrono::Utc::now().timestamp();
+        let now = time::OffsetDateTime::now_utc().unix_timestamp();
         let value = SecretValue {
-            encrypted_secret: bincode::serialize(&encrypted_secret)?,
+            encrypted_secret: bcs::to_bytes(&encrypted_secret)?,
             created_at: now,
             updated_at: now,
         };
@@ -124,7 +124,7 @@ impl SecureSecretsStorage {
         
         if let Some(value) = self.get_secret_value(&primary_key).await? {
             // Decrypt the secret
-            let encrypted_data: EncryptedData = bincode::deserialize(&value.encrypted_secret)?;
+            let encrypted_data: EncryptedData = bcs::from_bytes(&value.encrypted_secret)?;
             let decrypted = self.kms.decrypt(&encrypted_data).await?;
             let secret_string = String::from_utf8(decrypted)?;
             
@@ -139,7 +139,7 @@ impl SecureSecretsStorage {
     }
     
     fn create_primary_key(&self, key: &SecretKey) -> Result<Vec<u8>> {
-        bincode::serialize(key).map_err(|e| anyhow!("Failed to serialize key: {}", e))
+        bcs::to_bytes(key).map_err(|e| anyhow!("Failed to serialize key: {}", e))
     }
     
     async fn get_secret_value(&self, primary_key: &[u8]) -> Result<Option<SecretValue>> {
@@ -161,7 +161,7 @@ impl SecureSecretsStorage {
             let value_blob = value_attr.as_b()
                 .map_err(|_| anyhow!("Expected binary attribute for value"))?;
             
-            let value: SecretValue = bincode::deserialize(value_blob.as_ref())?;
+            let value: SecretValue = bcs::from_bytes(value_blob.as_ref())?;
             Ok(Some(value))
         } else {
             Ok(None)
@@ -169,7 +169,7 @@ impl SecureSecretsStorage {
     }
     
     async fn store_secret_value(&self, primary_key: &[u8], value: &SecretValue) -> Result<()> {
-        let value_bytes = bincode::serialize(value)?;
+        let value_bytes = bcs::to_bytes(value)?;
         
         let mut item = HashMap::new();
         item.insert("id".to_string(), AttributeValue::B(Blob::new(primary_key.to_vec())));
@@ -185,6 +185,69 @@ impl SecureSecretsStorage {
             .await?;
         
         info!("Secret stored successfully");
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EncryptedData, SecretKey, SecretValue};
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    fn key(parts: [&str; 2], options: [Option<&str>; 3]) -> SecretKey {
+        let [app, app_instance, name] = options.map(|part| part.map(str::to_string));
+        SecretKey { developer: parts[0].to_string(), agent: parts[1].to_string(), app, app_instance, name }
+    }
+
+    fn content() -> EncryptedData {
+        EncryptedData { encrypted_data_key: vec![1, 2], encrypted_content: vec![3; 200], nonce: vec![4; 12] }
+    }
+
+    /// The names are the key in the database: other bytes for the same names would hide stored secrets.
+    #[test]
+    fn stored_bytes_are_fixed() -> TestResult {
+        let names = bcs::to_bytes(&key(["dev", "agent"], [Some("app"), None, Some("")]))?;
+        assert_eq!(names, b"\x03dev\x05agent\x01\x03app\x00\x01\x00");
+
+        let data = bcs::to_bytes(&content())?;
+        assert_eq!(data, [&[2, 1, 2, 200, 1][..], &[3; 200], &[12], &[4; 12]].concat());
+        let value = SecretValue { encrypted_secret: vec![9], created_at: 1, updated_at: -1 };
+        assert_eq!(bcs::to_bytes(&value)?, [&[1, 9][..], &1i64.to_le_bytes(), &[0xff; 8]].concat());
+        Ok(())
+    }
+
+    #[test]
+    fn different_names_have_different_keys() -> TestResult {
+        let keys = [
+            key(["ab", "c"], [None, None, None]),
+            key(["a", "bc"], [None, None, None]),
+            key(["ab", "c"], [Some(""), None, None]),
+            key(["ab", "c"], [Some("x"), None, None]),
+            key(["ab", "c"], [None, Some("x"), None]),
+            key(["ab", "c"], [None, None, Some("x")]),
+        ];
+        let bytes = keys.iter().map(bcs::to_bytes).collect::<Result<std::collections::HashSet<_>, _>>()?;
+        assert_eq!(bytes.len(), keys.len());
+        Ok(())
+    }
+
+    #[test]
+    fn stored_contents_are_read_back_and_damaged_ones_are_refused() -> TestResult {
+        let value = SecretValue { encrypted_secret: bcs::to_bytes(&content())?, created_at: i64::MAX, updated_at: 0 };
+        let stored = bcs::to_bytes(&value)?;
+        let read: SecretValue = bcs::from_bytes(&stored)?;
+        assert_eq!((read.created_at, read.updated_at), (i64::MAX, 0));
+        let data: EncryptedData = bcs::from_bytes(&read.encrypted_secret)?;
+        assert_eq!(data.encrypted_data_key, content().encrypted_data_key);
+        assert_eq!(data.encrypted_content, content().encrypted_content);
+        assert_eq!(data.nonce, content().nonce);
+
+        for length in 0..stored.len() {
+            assert!(bcs::from_bytes::<SecretValue>(&stored[..length]).is_err(), "{length} bytes");
+        }
+        assert!(bcs::from_bytes::<SecretValue>(&[&stored[..], &[0]].concat()).is_err());
+        assert!(bcs::from_bytes::<EncryptedData>(&[0xff; 64]).is_err());
         Ok(())
     }
 }

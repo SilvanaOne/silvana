@@ -24,7 +24,7 @@ pub struct Model {
     pub commitment: Option<Vec<u8>>,  // State commitment (32 bytes)
     #[sea_orm(column_type = "JsonBinary", nullable)]
     pub metadata: Option<Json>,  // Optional application metadata
-    pub proved_at: DateTimeUtc,
+    pub proved_at: TimeDateTimeWithTimeZone,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

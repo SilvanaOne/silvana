@@ -9,7 +9,7 @@ use alloy::signers::Signer;
 use alloy::signers::local::PrivateKeySigner;
 use alloy::sol_types::{SolValue, SolEvent};
 use anyhow::{Result, anyhow};
-use chrono::Utc;
+use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
@@ -355,7 +355,7 @@ pub async fn generate_operator_signature(
     expiry_seconds: u64,
 ) -> Result<SignatureWithSaltAndExpiry> {
     let signature = signer.sign_hash(&digest_hash).await?;
-    let expiry = U256::from(Utc::now().timestamp() as u64 + expiry_seconds);
+    let expiry = U256::from(OffsetDateTime::now_utc().unix_timestamp() as u64 + expiry_seconds);
 
     Ok(SignatureWithSaltAndExpiry {
         signature: Bytes::from(signature.as_bytes()),

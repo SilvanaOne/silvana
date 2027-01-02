@@ -11,8 +11,8 @@ pub struct Model {
     pub owner: String,  // Ed25519 public key (hex), NOT NULL for security
     pub name: String,
     pub description: Option<String>,
-    pub created_at: DateTimeUtc,
-    pub updated_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
+    pub updated_at: TimeDateTimeWithTimeZone,
     #[sea_orm(column_type = "JsonBinary", nullable)]
     pub metadata: Option<Json>,
     // Coordination layer support fields

@@ -687,8 +687,8 @@ fn generate_entity_file(message: &ProtoMessage, output_dir: &str) -> Result<()> 
     }
 
     // Metadata fields
-    content.push_str("    pub created_at: Option<DateTimeUtc>,\n");
-    content.push_str("    pub updated_at: Option<DateTimeUtc>,\n");
+    content.push_str("    pub created_at: Option<TimeDateTimeWithTimeZone>,\n");
+    content.push_str("    pub updated_at: Option<TimeDateTimeWithTimeZone>,\n");
 
     content.push_str("}\n\n");
 
@@ -749,8 +749,8 @@ fn generate_child_entity_file(
     content.push_str("    pub id: i64,\n");
     content.push_str(&format!("    pub {}: i64,\n", parent_fk));
     content.push_str(&format!("    pub {}: {},\n", value_col, rust_type));
-    content.push_str("    pub created_at: Option<DateTimeUtc>,\n");
-    content.push_str("    pub updated_at: Option<DateTimeUtc>,\n");
+    content.push_str("    pub created_at: Option<TimeDateTimeWithTimeZone>,\n");
+    content.push_str("    pub updated_at: Option<TimeDateTimeWithTimeZone>,\n");
     content.push_str("}\n\n");
 
     // Relations
@@ -785,8 +785,8 @@ fn generate_job_created_sequences_entity(_message: &ProtoMessage, output_dir: &s
     content.push_str("    pub sequence: i64,\n");
     content.push_str("    pub job_id: String,\n");
     content.push_str("    pub sequence_type: String,\n");
-    content.push_str("    pub created_at: Option<DateTimeUtc>,\n");
-    content.push_str("    pub updated_at: Option<DateTimeUtc>,\n");
+    content.push_str("    pub created_at: Option<TimeDateTimeWithTimeZone>,\n");
+    content.push_str("    pub updated_at: Option<TimeDateTimeWithTimeZone>,\n");
     content.push_str("}\n\n");
 
     // Relations
@@ -821,8 +821,8 @@ fn generate_proof_event_sequences_entity(_message: &ProtoMessage, output_dir: &s
     content.push_str("    pub sequence: i64,\n");
     content.push_str("    pub proof_event_id: i64,\n");
     content.push_str("    pub sequence_type: String,\n");
-    content.push_str("    pub created_at: Option<DateTimeUtc>,\n");
-    content.push_str("    pub updated_at: Option<DateTimeUtc>,\n");
+    content.push_str("    pub created_at: Option<TimeDateTimeWithTimeZone>,\n");
+    content.push_str("    pub updated_at: Option<TimeDateTimeWithTimeZone>,\n");
     content.push_str("}\n\n");
 
     // Relations

@@ -18,7 +18,7 @@ async fn test_write_and_read_binary() -> Result<()> {
     let expected_hash = hex::encode(hasher.finalize());
     
     // Test file name with timestamp to avoid conflicts
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = time::OffsetDateTime::now_utc().unix_timestamp_nanos();
     let file_name = format!("test/binary_test_{}.bin", timestamp);
     
     // Test 1: Write binary data without expected hash
@@ -106,7 +106,7 @@ async fn test_write_and_read_binary() -> Result<()> {
 async fn test_binary_with_different_mime_types() -> Result<()> {
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
     
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = time::OffsetDateTime::now_utc().unix_timestamp_nanos();
     
     // Test different MIME types
     let test_cases = vec![
@@ -145,7 +145,7 @@ async fn test_binary_with_different_mime_types() -> Result<()> {
 async fn test_binary_edge_cases() -> Result<()> {
     let s3_client = S3Client::new("silvana-distribution".to_string()).await?;
     
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = time::OffsetDateTime::now_utc().unix_timestamp_nanos();
     
     // Test 1: Empty file
     println!("Test 1: Empty binary data...");

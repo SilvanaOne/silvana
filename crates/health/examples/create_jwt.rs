@@ -71,8 +71,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Endpoint URL: {}", endpoint_url);
     println!("Node ID: {}", node_id);
     println!("Public Key: {}", keypair.public_key_hex);
-    println!("Issued At: {}", chrono::DateTime::from_timestamp(now as i64, 0).unwrap());
-    println!("Expires At: {}", chrono::DateTime::from_timestamp(exp as i64, 0).unwrap());
+    println!("Issued At: {}", time::OffsetDateTime::from_unix_timestamp(now as i64)?);
+    println!("Expires At: {}", time::OffsetDateTime::from_unix_timestamp(exp as i64)?);
     println!();
     println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     println!("💡 Usage");

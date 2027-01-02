@@ -45,6 +45,7 @@ pub mod parse;
 pub mod publish;
 pub mod registry;
 pub mod state;
+pub mod timestamp;
 pub mod transactions;
 pub mod types;
 

@@ -1,6 +1,6 @@
 use anyhow::Result;
 use dotenvy;
-use sqlx::mysql::MySqlPoolOptions;
+use sqlx::{AssertSqlSafe, mysql::MySqlPoolOptions};
 use std::env;
 
 #[tokio::main]
@@ -42,8 +42,9 @@ async fn main() -> Result<()> {
     for (table_name,) in &tables {
         print!("  - Dropping table: {} ... ", table_name);
 
-        let query = format!("DROP TABLE IF EXISTS `{}`", table_name);
-        match sqlx::query(&query).execute(&pool).await {
+        // The name comes from SHOW TABLES, and a backtick in it is doubled
+        let query = format!("DROP TABLE IF EXISTS `{}`", table_name.replace('`', "``"));
+        match sqlx::query(AssertSqlSafe(query)).execute(&pool).await {
             Ok(_) => println!("✅ Dropped"),
             Err(e) => println!("❌ Failed: {}", e),
         }

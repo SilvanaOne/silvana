@@ -16,7 +16,7 @@ pub struct Model {
     pub job_sequence: Option<u64>,
 
     #[sea_orm(column_type = "TimestampWithTimeZone")]
-    pub timestamp: DateTimeUtc,
+    pub timestamp: TimeDateTimeWithTimeZone,
 
     pub success: bool,
 

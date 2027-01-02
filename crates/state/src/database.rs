@@ -146,9 +146,7 @@ impl Database {
 
     /// Check if an object is currently locked
     pub async fn is_object_locked(&self, object_id: &str) -> Result<bool> {
-        use chrono::Utc;
-
-        let now = Utc::now();
+        let now = time::OffsetDateTime::now_utc();
         let locked = object_lock_queue::Entity::find()
             .filter(
                 Condition::all()

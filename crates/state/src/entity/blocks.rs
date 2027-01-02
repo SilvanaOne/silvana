@@ -25,11 +25,11 @@ pub struct Model {
     pub state_data_availability: Option<String>,
     pub proof_data_availability: Option<String>,
     #[sea_orm(column_type = "Timestamp")]
-    pub created_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
     #[sea_orm(column_type = "Timestamp", nullable)]
-    pub state_calculated_at: Option<DateTimeUtc>,
+    pub state_calculated_at: Option<TimeDateTimeWithTimeZone>,
     #[sea_orm(column_type = "Timestamp", nullable)]
-    pub proved_at: Option<DateTimeUtc>,
+    pub proved_at: Option<TimeDateTimeWithTimeZone>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

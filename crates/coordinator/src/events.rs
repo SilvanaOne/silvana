@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sui_rpc::proto::sui::rpc::v2::{Checkpoint, Event};
 use tracing::{debug, error};
@@ -92,8 +91,7 @@ pub fn parse_jobs_event_with_contents(event: &Event) -> Option<String> {
                     match bcs::from_bytes::<JobCreatedEventBcs>(value) {
                         Ok(job_event) => {
                             let created_time =
-                                DateTime::<Utc>::from_timestamp_millis(job_event.created_at as i64)
-                                    .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
+                                sui::timestamp::readable(job_event.created_at)
                                     .unwrap_or_else(|| format!("{}ms", job_event.created_at));
 
                             let data_hex = hex::encode(&job_event.data);
@@ -143,8 +141,7 @@ pub fn parse_jobs_event_with_contents(event: &Event) -> Option<String> {
                     match bcs::from_bytes::<JobFailedEventBcs>(value) {
                         Ok(job_event) => {
                             let failed_time =
-                                DateTime::<Utc>::from_timestamp_millis(job_event.failed_at as i64)
-                                    .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
+                                sui::timestamp::readable(job_event.failed_at)
                                     .unwrap_or_else(|| format!("{}ms", job_event.failed_at));
 
                             return Some(format!(

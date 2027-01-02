@@ -7,11 +7,10 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-aws-config.workspace = true
 aws-sdk-dynamodb.workspace = true
 serde.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
-chrono.workspace = true
-bincode.workspace = true
+time.workspace = true
+bcs.workspace = true
 kms = { path = "../kms" }

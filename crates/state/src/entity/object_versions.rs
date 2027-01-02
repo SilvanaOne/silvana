@@ -19,7 +19,7 @@ pub struct Model {
     pub object_type: String,
     pub shared: bool,  // Whether object was shared at this version
     pub previous_tx: Option<String>,  // Transaction that created this version
-    pub created_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

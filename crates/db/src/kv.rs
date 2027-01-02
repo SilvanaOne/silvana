@@ -20,7 +20,7 @@ impl ConfigStorage {
             client.clone()
         } else {
             info!("Initializing new DynamoDB client for config storage");
-            let config = aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
+            let config = kms::aws_settings().await;
             let new_client = Arc::new(Client::new(&config));
 
             // Try to set the client

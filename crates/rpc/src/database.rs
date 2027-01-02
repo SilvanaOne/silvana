@@ -3,6 +3,7 @@ use proto::Event;
 use sea_orm::{Database, DatabaseConnection, EntityTrait, TransactionTrait};
 use std::time::Instant;
 use tidb as entities;
+use time::OffsetDateTime;
 use tracing::{debug, error, info, warn};
 
 // Result structs for query responses
@@ -292,16 +293,10 @@ impl EventDatabase {
         {
             Ok(result) => {
                 debug!("Successfully inserted coordinator_started_events");
-                let count =
-                    if result.last_insert_id >= 0 && result.last_insert_id <= i64::MAX as i64 {
-                        result.last_insert_id as usize
-                    } else {
-                        warn!(
-                            "Invalid last_insert_id value: {}, defaulting to events count",
-                            result.last_insert_id
-                        );
-                        events_len
-                    };
+                let count = result
+                    .last_insert_id
+                    .and_then(|id| usize::try_from(id).ok())
+                    .unwrap_or(events_len);
                 Ok(count)
             }
             Err(e) => {
@@ -566,16 +561,10 @@ impl EventDatabase {
         {
             Ok(result) => {
                 debug!("Successfully inserted coordination_tx_events");
-                let count =
-                    if result.last_insert_id >= 0 && result.last_insert_id <= i64::MAX as i64 {
-                        result.last_insert_id as usize
-                    } else {
-                        warn!(
-                            "Invalid last_insert_id value: {}, defaulting to events count",
-                            result.last_insert_id
-                        );
-                        events_len
-                    };
+                let count = result
+                    .last_insert_id
+                    .and_then(|id| usize::try_from(id).ok())
+                    .unwrap_or(events_len);
                 Ok(count)
             }
             Err(e) => {
@@ -605,16 +594,10 @@ impl EventDatabase {
         {
             Ok(result) => {
                 debug!("Successfully inserted coordinator_message_events");
-                let count =
-                    if result.last_insert_id >= 0 && result.last_insert_id <= i64::MAX as i64 {
-                        result.last_insert_id as usize
-                    } else {
-                        warn!(
-                            "Invalid last_insert_id value: {}, defaulting to events count",
-                            result.last_insert_id
-                        );
-                        events_len
-                    };
+                let count = result
+                    .last_insert_id
+                    .and_then(|id| usize::try_from(id).ok())
+                    .unwrap_or(events_len);
                 Ok(count)
             }
             Err(e) => {
@@ -765,7 +748,9 @@ impl EventDatabase {
             .exec(txn)
             .await?;
 
-        let base_id = parent_result.last_insert_id;
+        let base_id = parent_result
+            .last_insert_id
+            .ok_or_else(|| anyhow::anyhow!("The database returned no id for the proof events"))?;
 
         // Insert sequences child records
         if !sequences_data_per_event.is_empty() {
@@ -990,7 +975,7 @@ impl EventDatabase {
             params.clone(),
         );
 
-        let count_result = self.connection.query_one(count_stmt).await?;
+        let count_result = self.connection.query_one_raw(count_stmt).await?;
         let total_count: u32 = count_result
             .map(|row| {
                 let count_i64 = row.try_get::<i64>("", "count").unwrap_or(0);
@@ -1036,7 +1021,7 @@ impl EventDatabase {
         let main_stmt =
             Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, &main_query, params);
 
-        let rows = self.connection.query_all(main_stmt).await?;
+        let rows = self.connection.query_all_raw(main_stmt).await?;
 
         let mut results = Vec::new();
         for row in rows {
@@ -1050,10 +1035,7 @@ impl EventDatabase {
                     .collect()
             };
 
-            let created_at_timestamp: i64 = row
-                .try_get::<chrono::DateTime<chrono::Utc>>("", "created_at")
-                .map(|dt| dt.timestamp())
-                .unwrap_or(0);
+            let created_at_timestamp = created_at_seconds(&row);
 
             results.push(AgentTransactionEventResult {
                 id: row.try_get("", "id").unwrap_or(0),
@@ -1148,7 +1130,7 @@ impl EventDatabase {
             params.clone(),
         );
 
-        let count_result = self.connection.query_one(count_stmt).await?;
+        let count_result = self.connection.query_one_raw(count_stmt).await?;
         let total_count: u32 = count_result
             .map(|row| {
                 let count_i64 = row.try_get::<i64>("", "count").unwrap_or(0);
@@ -1194,7 +1176,7 @@ impl EventDatabase {
         let main_stmt =
             Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, &main_query, params);
 
-        let rows = self.connection.query_all(main_stmt).await?;
+        let rows = self.connection.query_all_raw(main_stmt).await?;
 
         let mut results = Vec::new();
         for row in rows {
@@ -1208,10 +1190,7 @@ impl EventDatabase {
                     .collect()
             };
 
-            let created_at_timestamp: i64 = row
-                .try_get::<chrono::DateTime<chrono::Utc>>("", "created_at")
-                .map(|dt| dt.timestamp())
-                .unwrap_or(0);
+            let created_at_timestamp = created_at_seconds(&row);
 
             // FIXED: Safe level casting from i32 to u32
             let level: u32 = {
@@ -1296,7 +1275,7 @@ impl EventDatabase {
             params.clone(),
         );
 
-        let count_result = self.connection.query_one(count_stmt).await?;
+        let count_result = self.connection.query_one_raw(count_stmt).await?;
         let total_count: u32 = count_result
             .map(|row| {
                 let count_i64 = row.try_get::<i64>("", "count").unwrap_or(0);
@@ -1336,14 +1315,11 @@ impl EventDatabase {
         let main_stmt =
             Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, &main_query, params);
 
-        let rows = self.connection.query_all(main_stmt).await?;
+        let rows = self.connection.query_all_raw(main_stmt).await?;
 
         let mut results = Vec::new();
         for row in rows {
-            let created_at_timestamp: i64 = row
-                .try_get::<chrono::DateTime<chrono::Utc>>("", "created_at")
-                .map(|dt| dt.timestamp())
-                .unwrap_or(0);
+            let created_at_timestamp = created_at_seconds(&row);
 
             let level: i32 = row.try_get::<i32>("", "level").unwrap_or(0);
 
@@ -1372,6 +1348,17 @@ impl EventDatabase {
         }
 
         Ok((results, total_count))
+    }
+}
+
+/// The Unix time of `created_at`, and 0 for a row without one.
+fn created_at_seconds(row: &sea_orm::QueryResult) -> i64 {
+    match row.try_get::<Option<OffsetDateTime>>("", "created_at") {
+        Ok(created_at) => created_at.map_or(0, |time| time.unix_timestamp()),
+        Err(e) => {
+            warn!("Cannot read created_at: {}", e);
+            0
+        }
     }
 }
 
@@ -1902,7 +1889,7 @@ pub async fn search_coordinator_messages(
         params.clone(),
     );
 
-    let count_result = database.connection.query_one(count_stmt).await?;
+    let count_result = database.connection.query_one_raw(count_stmt).await?;
     let total_count = count_result
         .and_then(|row| row.try_get::<i64>("", "count").ok())
         .unwrap_or(0) as usize;
@@ -1935,7 +1922,7 @@ pub async fn search_coordinator_messages(
     let main_stmt =
         Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, &main_query, params);
 
-    let results = database.connection.query_all(main_stmt).await?;
+    let results = database.connection.query_all_raw(main_stmt).await?;
 
     // Convert to proto events with relevance scores
     let mut events = Vec::new();

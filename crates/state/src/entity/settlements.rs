@@ -13,8 +13,8 @@ pub struct Model {
     pub last_settled_block_number: u64,
     pub settlement_address: Option<String>,
     pub settlement_job: Option<u64>,
-    pub created_at: DateTimeUtc,
-    pub updated_at: DateTimeUtc,
+    pub created_at: TimeDateTimeWithTimeZone,
+    pub updated_at: TimeDateTimeWithTimeZone,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

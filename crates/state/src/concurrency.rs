@@ -1,11 +1,11 @@
 //! Concurrency control for state operations
 
 use anyhow::{anyhow, Result};
-use chrono::{DateTime, Utc};
 use sea_orm::{entity::*, query::*, DatabaseConnection, DatabaseTransaction, TransactionTrait};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
+use time::OffsetDateTime;
 use tokio::sync::RwLock;
 use tracing::{debug, error, info, warn};
 use uuid::Uuid;
@@ -31,8 +31,8 @@ pub struct ConcurrencyController {
 struct LockInfo {
     object_id: String,
     holder: String,
-    acquired_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    acquired_at: OffsetDateTime,
+    expires_at: OffsetDateTime,
     bundle_id: Option<String>,
 }
 
@@ -81,7 +81,7 @@ impl ConcurrencyController {
         req_id: &str,
         object_id: &str,
     ) -> Result<bool> {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // Find any active (non-expired, non-released) lock for this object
         let active_locks = object_lock_queue::Entity::find()
@@ -118,7 +118,7 @@ impl ConcurrencyController {
 
     /// Clean up expired locks within a transaction
     async fn clean_expired_locks_in_txn(&self, txn: &DatabaseTransaction) -> Result<()> {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // Find expired locks
         let expired = object_lock_queue::Entity::find()
@@ -146,7 +146,7 @@ impl ConcurrencyController {
     /// to avoid holding connections for too long
     async fn cleanup_expired_locks(&self) -> Result<()> {
         const BATCH_SIZE: u64 = 100;
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let mut total_cleaned = 0;
 
         loop {
@@ -265,7 +265,7 @@ impl ConcurrencyController {
 
             let mut active_model: objects::ActiveModel = current.into();
             active_model.version = Set(new_version);
-            active_model.updated_at = Set(Utc::now());
+            active_model.updated_at = Set(OffsetDateTime::now_utc());
             active_model.update(&txn).await?;
 
             // Create version record
@@ -280,7 +280,7 @@ impl ConcurrencyController {
                 object_type: Set(prev_object_type),
                 shared: Set(prev_shared),
                 previous_tx: Set(prev_previous_tx),
-                created_at: Set(Utc::now()),
+                created_at: Set(OffsetDateTime::now_utc()),
             };
             version.insert(&txn).await?;
 
@@ -305,8 +305,8 @@ impl ConcurrencyController {
         _bundle_id: Option<String>,
     ) -> Result<String> {
         let req_id = Uuid::new_v4().to_string();
-        let now = Utc::now();
-        let lease_until = now + chrono::Duration::seconds(LOCK_TTL_SECONDS);
+        let now = OffsetDateTime::now_utc();
+        let lease_until = now + time::Duration::seconds(LOCK_TTL_SECONDS);
 
         // Check for existing locks
         let existing = object_lock_queue::Entity::find()
@@ -365,8 +365,8 @@ impl ConcurrencyController {
         holder: &str,
     ) -> Result<String> {
         let bundle_id = Uuid::new_v4().to_string();
-        let now = Utc::now();
-        let expires_at = now + chrono::Duration::seconds(LOCK_TTL_SECONDS);
+        let now = OffsetDateTime::now_utc();
+        let expires_at = now + time::Duration::seconds(LOCK_TTL_SECONDS);
 
         // Sort object IDs for canonical ordering (deadlock prevention)
         let mut sorted_object_ids = object_ids.clone();
@@ -497,7 +497,7 @@ impl ConcurrencyController {
 
     /// Release all locks in a bundle
     pub async fn release_lock_bundle(&self, bundle_id: &str) -> Result<()> {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // Start transaction for atomicity
         let txn = self.db.begin().await?;
@@ -563,7 +563,7 @@ impl ConcurrencyController {
 
     /// Process the lock queue for an object after a lock is released
     async fn process_lock_queue(&self, _app_instance_id: &str, object_id: &str) -> Result<()> {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // Find next waiting request in FIFO order (by queued_at)
         let next = object_lock_queue::Entity::find()
@@ -575,7 +575,7 @@ impl ConcurrencyController {
 
         if let Some(next_lock) = next {
             // Acquire the lock for the next waiter
-            let lease_until = now + chrono::Duration::seconds(LOCK_TTL_SECONDS);
+            let lease_until = now + time::Duration::seconds(LOCK_TTL_SECONDS);
 
             let mut active_model: object_lock_queue::ActiveModel = next_lock.clone().into();
             active_model.status = Set("GRANTED".to_string());
@@ -600,7 +600,7 @@ impl ConcurrencyController {
         _holder: &str,
     ) -> Result<String> {
         let req_id = Uuid::new_v4().to_string();
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         // Create queued lock entry (WAITING status)
         let lock_entry = object_lock_queue::ActiveModel {
@@ -625,7 +625,7 @@ impl ConcurrencyController {
 
     /// Check if a lock is held
     pub async fn is_locked(&self, _app_instance_id: &str, object_id: &str) -> Result<bool> {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
 
         let locked = object_lock_queue::Entity::find()
             .filter(object_lock_queue::Column::ObjectId.eq(object_id))
@@ -644,8 +644,8 @@ impl ConcurrencyController {
         req_id: &str,
         timeout_seconds: u32,
     ) -> Result<bool> {
-        let start = Utc::now();
-        let timeout = chrono::Duration::seconds(timeout_seconds as i64);
+        let start = OffsetDateTime::now_utc();
+        let timeout = time::Duration::seconds(timeout_seconds as i64);
         let poll_interval = Duration::from_millis(100);
 
         loop {
@@ -673,8 +673,8 @@ impl ConcurrencyController {
 
                 if can_acquire {
                     // Grant all locks
-                    let now = Utc::now();
-                    let expires_at = now + chrono::Duration::seconds(LOCK_TTL_SECONDS);
+                    let now = OffsetDateTime::now_utc();
+                    let expires_at = now + time::Duration::seconds(LOCK_TTL_SECONDS);
 
                     for object_id in &object_ids {
                         // Find existing WAITING entry
@@ -694,7 +694,7 @@ impl ConcurrencyController {
                     }
 
                     // Update bundle status
-                    let wait_time = (now - created_at).num_milliseconds() as u64;
+                    let wait_time = u64::try_from((now - created_at).whole_milliseconds()).unwrap_or(0);
                     let mut active: lock_request_bundle::ActiveModel = bundle.into();
                     active.status = Set("GRANTED".to_string());
                     active.granted_at = Set(Some(now));
@@ -712,7 +712,7 @@ impl ConcurrencyController {
             }
 
             // Check timeout
-            if Utc::now() - start > timeout {
+            if OffsetDateTime::now_utc() - start > timeout {
                 // Update bundle status to TIMEOUT
                 if let Some(bundle) = lock_request_bundle::Entity::find_by_id(req_id)
                     .one(self.db.as_ref())
@@ -743,7 +743,9 @@ impl ConcurrencyController {
         }
 
         let current_lease = lock.lease_until.ok_or_else(|| anyhow!("No lease set"))?;
-        let new_lease = current_lease + chrono::Duration::seconds(additional_seconds);
+        let new_lease = current_lease
+            .checked_add(time::Duration::seconds(additional_seconds))
+            .ok_or_else(|| anyhow!("A lease of {} more seconds is too long", additional_seconds))?;
 
         let mut active_model: object_lock_queue::ActiveModel = lock.into();
         active_model.lease_until = Set(Some(new_lease));
@@ -759,7 +761,7 @@ impl ConcurrencyController {
     }
 
     /// Get information about active locks (for debugging and monitoring)
-    pub async fn get_lock_info(&self, object_id: &str) -> Option<(String, String, DateTime<Utc>, Option<String>)> {
+    pub async fn get_lock_info(&self, object_id: &str) -> Option<(String, String, OffsetDateTime, Option<String>)> {
         let locks = self.active_locks.read().await;
         locks.get(object_id).map(|info| {
             (
@@ -772,7 +774,7 @@ impl ConcurrencyController {
     }
 
     /// Get all active locks (for debugging and monitoring)
-    pub async fn get_all_active_locks(&self) -> Vec<(String, String, DateTime<Utc>, DateTime<Utc>, Option<String>)> {
+    pub async fn get_all_active_locks(&self) -> Vec<(String, String, OffsetDateTime, OffsetDateTime, Option<String>)> {
         let locks = self.active_locks.read().await;
         locks.values().map(|info| {
             (

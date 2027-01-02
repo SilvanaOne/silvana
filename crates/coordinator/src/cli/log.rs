@@ -84,11 +84,8 @@ pub async fn handle_log_command(
     // Format timestamp as human-readable
     let timestamp_secs = event_response.event_timestamp;
     if timestamp_secs > 0 {
-        use std::time::{Duration, UNIX_EPOCH};
-        let datetime = UNIX_EPOCH + Duration::from_secs(timestamp_secs);
-        let datetime_str = chrono::DateTime::<chrono::Utc>::from(datetime)
-            .format("%Y-%m-%d %H:%M:%S UTC")
-            .to_string();
+        let datetime_str = sui::timestamp::readable(timestamp_secs.saturating_mul(1000))
+            .unwrap_or_else(|| "invalid".to_string());
         println!("Event Timestamp: {} ({})", timestamp_secs, datetime_str);
     } else {
         println!("Event Timestamp: {}", timestamp_secs);

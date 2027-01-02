@@ -13,11 +13,11 @@ pub struct Model {
     pub app_instance_id: String,  // Which app instance requested
     pub retry_count: i32,  // Number of retries before queuing
     #[sea_orm(column_type = "TimestampWithTimeZone")]
-    pub queued_at: DateTimeUtc,
+    pub queued_at: TimeDateTimeWithTimeZone,
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub lease_until: Option<DateTimeUtc>,  // When lease expires
+    pub lease_until: Option<TimeDateTimeWithTimeZone>,  // When lease expires
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub lease_granted_at: Option<DateTimeUtc>,  // When lease was granted
+    pub lease_granted_at: Option<TimeDateTimeWithTimeZone>,  // When lease was granted
     pub status: String,  // WAITING, GRANTED, EXPIRED, RELEASED
 }
 

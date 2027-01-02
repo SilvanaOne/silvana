@@ -17,6 +17,7 @@ pub mod entity;
 pub mod handlers;
 pub mod service;
 pub mod storage;
+mod timestamps;
 
 // Re-export commonly used types
 pub use auth::{verify_jwt, AuthInfo};

@@ -22,10 +22,10 @@ pub struct Model {
     pub proof_da: Option<String>,  // S3 key for large proof
     #[sea_orm(column_type = "Binary(32)", nullable)]
     pub proof_hash: Option<Vec<u8>>,  // Hash of proof (32 bytes)
-    pub proof_time: Option<DateTimeUtc>,  // Timestamp at which proof is valid
+    pub proof_time: Option<TimeDateTimeWithTimeZone>,  // Timestamp at which proof is valid
     #[sea_orm(column_type = "JsonBinary", nullable)]
     pub metadata: Option<Json>,  // Optional application metadata
-    pub proved_at: DateTimeUtc,
+    pub proved_at: TimeDateTimeWithTimeZone,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

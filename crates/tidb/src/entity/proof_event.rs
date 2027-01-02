@@ -24,8 +24,8 @@ pub struct Model {
     #[sea_orm(column_type = "JsonBinary")]
     pub merged_sequences_2: Option<Json>, // JSON array of u64
     pub event_timestamp: i64,
-    pub created_at: Option<DateTimeUtc>,
-    pub updated_at: Option<DateTimeUtc>,
+    pub created_at: Option<TimeDateTimeWithTimeZone>,
+    pub updated_at: Option<TimeDateTimeWithTimeZone>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

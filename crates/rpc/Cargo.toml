@@ -32,9 +32,10 @@ tower-http = { workspace = true, features = ["cors"] }
 
 # Sea-ORM and Database
 sea-orm.workspace = true
+sqlx.workspace = true
 
 # Time and UUID
-chrono.workspace = true
+time.workspace = true
 
 # Environment and Config
 dotenvy.workspace = true
@@ -52,3 +53,7 @@ async-trait.workspace = true
 
 # TLS support for rustls crypto provider
 rustls.workspace = true
+
+[dev-dependencies]
+# Makes the tables for the database test
+proto-to-ddl = { path = "../../infra/tidb/proto-to-ddl" }

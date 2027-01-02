@@ -13,12 +13,12 @@ pub struct Model {
     pub group_id: String,
 
     #[sea_orm(column_type = "TimestampWithTimeZone")]
-    pub granted_at: DateTimeUtc,
+    pub granted_at: TimeDateTimeWithTimeZone,
 
     pub granted_by: String,  // Should be app instance owner's public key
 
     #[sea_orm(column_type = "TimestampWithTimeZone", nullable)]
-    pub expires_at: Option<DateTimeUtc>,
+    pub expires_at: Option<TimeDateTimeWithTimeZone>,
 
     pub access_level: String,  // READ_ONLY, JOB_MANAGE, FULL (maps to SQL ENUM)
 }

@@ -26,7 +26,8 @@ storage = { path = "../storage" }
 
 # Database
 sea-orm.workspace = true
-chrono.workspace = true
+sqlx.workspace = true
+time.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }
 
 # Authentication

@@ -193,7 +193,7 @@ impl ProofsCache {
         }
 
         // Add created_at timestamp
-        let created_at = chrono::Utc::now().to_rfc3339();
+        let created_at = time::OffsetDateTime::now_utc().format(&time::format_description::well_known::Rfc3339)?;
         quilt_metadata.insert("created_at".to_string(), created_at.clone());
 
         // Add identifiers list (might be truncated if we hit tag limit)

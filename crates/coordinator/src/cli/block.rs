@@ -1,6 +1,5 @@
 use crate::error::{CoordinatorError, Result};
 use anyhow::anyhow;
-use chrono::{DateTime, Utc};
 use tracing::error;
 use tracing_subscriber::prelude::*;
 
@@ -44,17 +43,14 @@ pub async fn handle_block_command(
 
             // Convert timestamps to ISO format
             let created_iso =
-                DateTime::<Utc>::from_timestamp_millis(block_info.created_at as i64)
-                    .map(|dt| dt.to_rfc3339())
+                sui::timestamp::iso(block_info.created_at)
                     .unwrap_or_else(|| block_info.created_at.to_string());
             let state_calculated_iso = block_info
                 .state_calculated_at
-                .and_then(|ts| DateTime::<Utc>::from_timestamp_millis(ts as i64))
-                .map(|dt| dt.to_rfc3339());
+                .and_then(sui::timestamp::iso);
             let proved_at_iso = block_info
                 .proved_at
-                .and_then(|ts| DateTime::<Utc>::from_timestamp_millis(ts as i64))
-                .map(|dt| dt.to_rfc3339());
+                .and_then(sui::timestamp::iso);
 
             // Print formatted block
             println!("Block {{");
@@ -143,8 +139,7 @@ pub async fn handle_block_command(
 
                     if let Some(sent_at) = block_settlement.sent_to_settlement_at {
                         let sent_iso =
-                            DateTime::<Utc>::from_timestamp_millis(sent_at as i64)
-                                .map(|dt| dt.to_rfc3339())
+                            sui::timestamp::iso(sent_at)
                                 .unwrap_or_else(|| sent_at.to_string());
                         println!(
                             "            sent_to_settlement_at: Some(\"{}\"),",
@@ -156,8 +151,7 @@ pub async fn handle_block_command(
 
                     if let Some(settled_at) = block_settlement.settled_at {
                         let settled_iso =
-                            DateTime::<Utc>::from_timestamp_millis(settled_at as i64)
-                                .map(|dt| dt.to_rfc3339())
+                            sui::timestamp::iso(settled_at)
                                 .unwrap_or_else(|| settled_at.to_string());
                         println!("            settled_at: Some(\"{}\"),", settled_iso);
                     } else {

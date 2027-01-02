@@ -6,6 +6,8 @@ use jsonwebtoken::{dangerous::insecure_decode_claims, decode_header, Algorithm};
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::timestamps;
+
 /// JWT claims structure
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
@@ -170,13 +172,9 @@ pub fn verify_jwt(token: &str) -> Result<AuthInfo> {
         return Err(anyhow!(
             "Token expired: exp={} ({}), now={} ({}), expired {} seconds ago",
             claims.exp,
-            chrono::DateTime::from_timestamp(claims.exp as i64, 0)
-                .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
-                .unwrap_or_else(|| "invalid".to_string()),
+            timestamps::readable(claims.exp),
             now,
-            chrono::DateTime::from_timestamp(now as i64, 0)
-                .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
-                .unwrap_or_else(|| "invalid".to_string()),
+            timestamps::readable(now),
             now - claims.exp
         ));
     }

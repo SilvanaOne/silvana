@@ -517,7 +517,7 @@ fn find_proofs_to_merge_excluding(
         return None;
     }
 
-    let current_time = chrono::Utc::now().timestamp() as u64 * 1000;
+    let current_time = time::OffsetDateTime::now_utc().unix_timestamp() as u64 * 1000;
     let start_seq = block_proofs.start_sequence;
 
     // CASE 1: end_sequence is known - use deterministic binary split
@@ -701,7 +701,7 @@ pub fn find_all_proofs_to_merge(block_proofs: &ProofCalculation) -> Vec<MergeReq
         return merge_opportunities;
     }
 
-    let current_time = chrono::Utc::now().timestamp() as u64 * 1000;
+    let current_time = time::OffsetDateTime::now_utc().unix_timestamp() as u64 * 1000;
     let start_seq = block_proofs.start_sequence;
 
     // CASE 1: end_sequence is known - use deterministic binary split
@@ -1020,7 +1020,7 @@ async fn create_merge_job(
         let should_reject = match proof.status {
             ProofStatus::Started => {
                 // Only reject Started proofs if they've timed out (10+ minutes)
-                let current_time = chrono::Utc::now().timestamp() as u64 * 1000; // Convert to milliseconds
+                let current_time = time::OffsetDateTime::now_utc().unix_timestamp() as u64 * 1000; // Convert to milliseconds
                 let time_since_start = current_time.saturating_sub(proof.timestamp);
 
                 if time_since_start > PROOF_TIMEOUT_MS {
@@ -1043,7 +1043,7 @@ async fn create_merge_job(
             }
             ProofStatus::Reserved => {
                 // Reserved proofs can be rejected if timed out (2 minutes)
-                let current_time = chrono::Utc::now().timestamp() as u64 * 1000;
+                let current_time = time::OffsetDateTime::now_utc().unix_timestamp() as u64 * 1000;
                 current_time > proof.timestamp + PROOF_TIMEOUT_MS
             }
             ProofStatus::Rejected => true, // Already rejected, can try again
@@ -1222,7 +1222,7 @@ async fn create_merge_job(
 
     let can_reserve = match (proof1, proof2) {
         (Some(p1), Some(p2)) => {
-            let current_time = chrono::Utc::now().timestamp() as u64 * 1000;
+            let current_time = time::OffsetDateTime::now_utc().unix_timestamp() as u64 * 1000;
 
             // Move contract logic:
             // - For block proofs: CALCULATED, USED, or RESERVED (including timed out)

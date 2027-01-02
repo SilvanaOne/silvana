@@ -27,7 +27,7 @@ async fn test_search_coordinator_id() -> Result<(), Box<dyn std::error::Error>> 
 
         let query = "SELECT COUNT(*) as count FROM agent_message_event";
         let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, query, vec![]);
-        if let Ok(result) = conn.query_one(stmt).await {
+        if let Ok(result) = conn.query_one_raw(stmt).await {
             if let Some(row) = result {
                 let count: i64 = row.try_get_by_index(0).unwrap_or(0);
                 println!("Total agent_message_event records: {}", count);
@@ -37,7 +37,7 @@ async fn test_search_coordinator_id() -> Result<(), Box<dyn std::error::Error>> 
         // Check for a specific event
         let query2 = "SELECT id, coordinator_id FROM agent_message_event ORDER BY id DESC LIMIT 5";
         let stmt2 = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, query2, vec![]);
-        if let Ok(results) = conn.query_all(stmt2).await {
+        if let Ok(results) = conn.query_all_raw(stmt2).await {
             println!("Latest 5 agent_message_event records:");
             for row in results {
                 if let (Ok(id), Ok(coord)) = (row.try_get_by_index::<i64>(0), row.try_get_by_index::<String>(1)) {
@@ -78,7 +78,7 @@ async fn test_search_coordinator_id() -> Result<(), Box<dyn std::error::Error>> 
                 query
             );
             let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, &direct_query, vec![]);
-            if let Ok(results) = conn.query_all(stmt).await {
+            if let Ok(results) = conn.query_all_raw(stmt).await {
                 println!("Direct SQL found {} rows", results.len());
                 for row in results {
                     if let Ok(id) = row.try_get_by_index::<i64>(0) {
@@ -137,7 +137,7 @@ async fn test_direct_database_query() -> Result<(), Box<dyn std::error::Error>> 
     println!("\nRunning query: {}", query1);
 
     let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, query1, vec![]);
-    let results = conn.query_all(stmt).await?;
+    let results = conn.query_all_raw(stmt).await?;
 
     println!("Found {} rows with LIKE query", results.len());
     for row in &results {
@@ -155,7 +155,7 @@ async fn test_direct_database_query() -> Result<(), Box<dyn std::error::Error>> 
         println!("\nRunning query: {}", query2);
 
         let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, &query2, vec![]);
-        let result = conn.query_one(stmt).await?;
+        let result = conn.query_one_raw(stmt).await?;
 
         if let Some(row) = result {
             println!("Successfully fetched event with ID {}", id);
@@ -171,7 +171,7 @@ async fn test_direct_database_query() -> Result<(), Box<dyn std::error::Error>> 
     println!("\nRunning exact search query: {}", query3);
 
     let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::MySql, query3, vec![]);
-    let results = conn.query_all(stmt).await?;
+    let results = conn.query_all_raw(stmt).await?;
 
     println!("Query results:");
     for row in &results {

@@ -3,14 +3,32 @@ use aes_gcm::{
     aead::{Aead, KeyInit},
 };
 use anyhow::{Result, anyhow};
+use aws_config::{BehaviorVersion, ConfigLoader, SdkConfig, timeout::TimeoutConfig};
 use aws_sdk_kms::{Client, primitives::Blob};
 use rand::{TryRng, rngs::SysRng};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 use tracing::{info, error};
 
 // Global static to store the KMS client
 static KMS_CLIENT: OnceLock<Arc<Client>> = OnceLock::new();
+
+/// The AWS settings of this machine, for calls with small contents such as those of KMS and DynamoDB.
+pub async fn aws_settings() -> SdkConfig {
+    with_time_limits(aws_config::defaults(BehaviorVersion::latest())).load().await
+}
+
+/// Without these limits, a call waits forever for a server that accepts the connection and never answers.
+fn with_time_limits(loader: ConfigLoader) -> ConfigLoader {
+    loader.timeout_config(
+        TimeoutConfig::builder()
+            .connect_timeout(Duration::from_secs(3))
+            .operation_attempt_timeout(Duration::from_secs(10))
+            .operation_timeout(Duration::from_secs(25))
+            .build(),
+    )
+}
 
 /// Encrypted data container that includes both the encrypted data key and the encrypted content
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,7 +55,7 @@ impl KMS {
             client.clone()
         } else {
             info!("Initializing new KMS client for first invocation");
-            let config = aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
+            let config = aws_settings().await;
             let new_client = Arc::new(Client::new(&config));
             
             // Try to set the client, but if another thread beat us to it, use theirs
@@ -155,9 +173,41 @@ fn open(key: &[u8], nonce: &[u8], content: &[u8]) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{open, seal};
+    use super::{open, seal, with_time_limits};
+    use aws_config::{BehaviorVersion, Region};
+    use aws_sdk_kms::config::Credentials;
+    use std::time::Duration;
+    use tokio::time::{Instant, pause, timeout};
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    /// The clock jumps ahead as soon as the server has accepted, so the test does not wait.
+    #[tokio::test]
+    async fn a_call_to_a_silent_server_ends() -> TestResult {
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let address = format!("http://{}", server.local_addr()?);
+        tokio::spawn(async move {
+            let mut connections = Vec::new();
+            while let Ok(connection) = server.accept().await {
+                if connections.is_empty() {
+                    pause();
+                }
+                connections.push(connection);
+            }
+        });
+        let loader = aws_config::defaults(BehaviorVersion::latest())
+            .region(Region::from_static("us-east-1"))
+            .credentials_provider(Credentials::new("test", "test", None, None, "test"))
+            .endpoint_url(address);
+        let config = with_time_limits(loader).load().await;
+
+        let start = Instant::now();
+        let call = aws_sdk_kms::Client::new(&config).list_keys().send();
+        let result = timeout(Duration::from_secs(600), call).await.map_err(|_| "the call has no time limit")?;
+        assert!(result.is_err());
+        assert!(start.elapsed() < Duration::from_secs(30), "{:?}", start.elapsed());
+        Ok(())
+    }
 
     /// Test cases 13 and 14 of the GCM specification: what an earlier version stored must stay readable.
     #[test]

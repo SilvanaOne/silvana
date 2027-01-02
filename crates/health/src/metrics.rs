@@ -1,6 +1,6 @@
 //! System health metrics collection
 
-use chrono::Utc;
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use serde::{Deserialize, Serialize};
 use sysinfo::{Disks, System};
 
@@ -125,7 +125,7 @@ pub fn collect_health_metrics() -> HealthMetrics {
     }
 
     HealthMetrics {
-        timestamp: Utc::now().to_rfc3339(),
+        timestamp: OffsetDateTime::now_utc().format(&Rfc3339).unwrap_or_default(),
         cpu: CpuMetrics {
             usage_percent: cpu_usage,
         },

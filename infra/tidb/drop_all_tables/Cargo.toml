@@ -8,5 +8,5 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 dotenvy.workspace = true
-sqlx = { workspace = true, features = ["mysql", "runtime-tokio-rustls"] }
+sqlx.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

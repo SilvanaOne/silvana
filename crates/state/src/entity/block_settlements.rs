@@ -14,10 +14,10 @@ pub struct Model {
     pub chain: String,
     pub settlement_tx_hash: Option<String>,
     pub settlement_tx_included_in_block: Option<u64>,
-    pub sent_to_settlement_at: Option<DateTimeUtc>,
-    pub settled_at: Option<DateTimeUtc>,
-    pub created_at: DateTimeUtc,
-    pub updated_at: DateTimeUtc,
+    pub sent_to_settlement_at: Option<TimeDateTimeWithTimeZone>,
+    pub settled_at: Option<TimeDateTimeWithTimeZone>,
+    pub created_at: TimeDateTimeWithTimeZone,
+    pub updated_at: TimeDateTimeWithTimeZone,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

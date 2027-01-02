@@ -1,6 +1,5 @@
 use crate::error::{CoordinatorError, Result};
 use anyhow::anyhow;
-use chrono::{DateTime, Utc};
 use tracing::error;
 use tracing_subscriber::prelude::*;
 
@@ -48,11 +47,9 @@ pub async fn handle_job_command(
             let data_hex = hex::encode(&job.data);
 
             // Convert timestamps to ISO format
-            let created_iso = DateTime::<Utc>::from_timestamp_millis(job.created_at as i64)
-                .map(|dt| dt.to_rfc3339())
+            let created_iso = sui::timestamp::iso(job.created_at)
                 .unwrap_or_else(|| job.created_at.to_string());
-            let updated_iso = DateTime::<Utc>::from_timestamp_millis(job.updated_at as i64)
-                .map(|dt| dt.to_rfc3339())
+            let updated_iso = sui::timestamp::iso(job.updated_at)
                 .unwrap_or_else(|| job.updated_at.to_string());
 
             // Print formatted job
@@ -130,8 +127,7 @@ pub async fn handle_job_command(
             }
 
             if let Some(next_at) = job.next_scheduled_at {
-                let next_iso = DateTime::<Utc>::from_timestamp_millis(next_at as i64)
-                    .map(|dt| dt.to_rfc3339())
+                let next_iso = sui::timestamp::iso(next_at)
                     .unwrap_or_else(|| next_at.to_string());
                 println!("    next_scheduled_at: Some(\"{}\"),", next_iso);
             } else {
@@ -262,8 +258,7 @@ pub async fn handle_jobs_command(
                 }
                 if let Some(next_at) = job.next_scheduled_at {
                     // Convert milliseconds timestamp to ISO format
-                    let datetime = DateTime::<Utc>::from_timestamp_millis(next_at as i64)
-                        .map(|dt| dt.to_rfc3339())
+                    let datetime = sui::timestamp::iso(next_at)
                         .unwrap_or_else(|| next_at.to_string());
                     println!("    next_scheduled_at: Some(\"{}\"),", datetime);
                 } else {
@@ -271,12 +266,10 @@ pub async fn handle_jobs_command(
                 }
                 // Convert milliseconds timestamps to ISO format
                 let created_iso =
-                    DateTime::<Utc>::from_timestamp_millis(job.created_at as i64)
-                        .map(|dt| dt.to_rfc3339())
+                    sui::timestamp::iso(job.created_at)
                         .unwrap_or_else(|| job.created_at.to_string());
                 let updated_iso =
-                    DateTime::<Utc>::from_timestamp_millis(job.updated_at as i64)
-                        .map(|dt| dt.to_rfc3339())
+                    sui::timestamp::iso(job.updated_at)
                         .unwrap_or_else(|| job.updated_at.to_string());
                 println!("    created_at: \"{}\",", created_iso);
                 println!("    updated_at: \"{}\",", updated_iso);

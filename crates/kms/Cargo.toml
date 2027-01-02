@@ -17,3 +17,4 @@ tracing.workspace = true
 
 [dev-dependencies]
 hex.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "test-util", "time"] }

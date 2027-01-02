@@ -204,7 +204,7 @@ async fn list_tables_command(database_url: Option<String>) -> Result<()> {
         "SHOW TABLES".to_string(),
     );
 
-    let result = connection.query_all(stmt).await?;
+    let result = connection.query_all_raw(stmt).await?;
 
     println!("Tables in database:");
     println!("------------------");
@@ -257,7 +257,7 @@ async fn search_command(
 
     let stmt = Statement::from_string(sea_orm::DatabaseBackend::MySql, sql);
 
-    match connection.query_all(stmt).await {
+    match connection.query_all_raw(stmt).await {
         Ok(results) => {
             println!("Found {} results:", results.len());
             println!("{}", "=".repeat(80));
